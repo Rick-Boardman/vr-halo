@@ -34,7 +34,7 @@ the draft, and a delayed send never clears text edited while waiting.
 ## Install a versioned package in another application
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 https://github.com/Rick-Boardman/vr-halo/releases/download/v0.3.0/rb-halo-0.3.0.tgz
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.19
 ```
 
 Import the bootstrap from `@rb/halo` and the chat panel from `@rb/halo/ui`.
@@ -43,8 +43,10 @@ map like the included example, adapting the module roots to your host. Map
 `three` and all Troika transitive imports to a single compatible installation.
 Three.js 0.185's `build/three.module.js` imports `./three.core.js` beside it, so
 serve the whole `build/` directory, not the one file. Halo's peer is exactly
-`three` 0.185.1 from v0.3.0; [migration notes](runtime-contracts.md#threejs-01851-peer-v030)
-list what consumers on 0.160 change.
+`three` 0.185.1 (that peer landed in v0.3.0 and is unchanged in v0.3.19);
+[migration notes](runtime-contracts.md#threejs-01851-peer-v030)
+list what consumers on 0.160 change. Release tarballs exist through v0.3.1;
+v0.3.19 is the git tag above.
 
 Copy Halo's asset directory and its accompanying font licenses together when
 self-hosting modules. Serve JavaScript with a JavaScript MIME type.
@@ -59,10 +61,14 @@ npm run audit:release
 ```
 
 The browser check creates an actual WebGL context and saves a screenshot under
-`dist/shots/`. Its simulated-XR step forces `renderer.xr.isPresenting` with no XR
-session or controllers. Headless software rendering does not prove headset behavior.
-Check physical-device input, text entry, and XR presentation on the devices you
-support. Immersive WebXR requires a secure context and compatible hardware.
+`dist/shots/`. `npm run test:browser` runs the chat panel, the settings window,
+the path-camera mount, and an emulated Quest 3 session
+(`scripts/look-at-emulated-headset.mjs`, Immersive Web Emulator). The path-camera
+script also forces `renderer.xr.isPresenting` with no XR session or controllers.
+Headless software rendering and the emulator leave physical headset behavior
+unproven. Check physical-device input, text entry, and XR presentation on the
+devices you support. Immersive WebXR requires a secure context and compatible
+hardware.
 
 ## Developer and AI-agent boundaries
 
