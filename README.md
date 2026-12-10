@@ -29,7 +29,10 @@ HTTPS outside localhost and a compatible browser/device.
 - Scene/HUD bootstrap and canonical render ordering.
 - Desktop, touch, flat/isometric, and immersive navigation primitives.
 - WebGL HUD windows, text, tooltips, skins, editors, form controls, a graphics and sound
-  settings window, and application-fed chat panels.
+  settings window, and application-fed chat panels. In a headset the HUD draws on its own
+  sphere and stays in front of the world: while presenting, its materials skip the depth
+  test, so nearer scene meshes leave the panels visible, and a controller ray that hits a
+  panel belongs to that panel. Place scene content with `getXrFocusDistance()`.
 - Desktop window layout (`src/hud-desktop-layout.js`): the application gives each window's frame for a viewport;
   Halo applies them, keeps windows a person moved or resized, fits every frame on screen, places the hotbar and
   schedules layout and the hotbar's first appearance.
@@ -43,11 +46,17 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Download the versioned package and checksum from
-[Releases](https://github.com/Rick-Boardman/vr-halo/releases).
-See [the quick start](docs/quick-start.md) for exact installation commands,
-browser import maps, and a runnable example. Browser-native modules need an
-import map; bundlers resolve package imports normally. Keep one Three.js instance.
+Pin the current tag, Halo v0.3.19:
+
+```sh
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.19
+```
+
+See [the quick start](docs/quick-start.md) for browser import maps and a runnable
+example. Packages that published a tarball and checksum are on
+[Releases](https://github.com/Rick-Boardman/vr-halo/releases) through v0.3.1.
+Browser-native modules need an import map; bundlers resolve package imports
+normally. Keep one Three.js instance.
 
 The package entry point is `@rb/halo`; narrow exports include `/navigation`,
 `/tiles`, `/ui`, `/ui/editor`, `/xr`, `/input`, and `/curve-surface`.

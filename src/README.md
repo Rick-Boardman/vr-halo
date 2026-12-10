@@ -17,7 +17,7 @@ browser-facing.
 
 - Works in Quest (WebXR), desktop, and mobile from one codebase.
 - WebGL-native visible UI with no DOM/CSS overlays or browser dialogs. Editable HUD text uses an invisible DOM endpoint only when a supporting immersive browser requires it to invoke the native system keyboard.
-- Stable VR controller interaction (ray → HUD plane → UV → layout coords).
+- Stable VR controller interaction (ray → window on the HUD sphere → UV → layout coords).
 - Draggable HUD windows, buttons, and text rendering.
 
 ## Source of Truth (Do Not Change Without Discussion)
@@ -25,7 +25,6 @@ browser-facing.
 These documents are authoritative for how the HUD and navigation work. Do not
 change their described behavior without discussing it with the repo owner.
 
-- [`../docs/runtime-contracts.md`](../docs/runtime-contracts.md)
 - [`../docs/runtime-contracts.md`](../docs/runtime-contracts.md)
 - [`../AGENTS.md`](../AGENTS.md) — extraction goals
   and the ongoing runtime-extraction process.
@@ -80,8 +79,10 @@ startAnimationLoop({
 
 `createSceneHudBootstrap(...)` returns `renderer`, `scene`, `camera`, `rig`
 (`player` / `playerYaw` / `playerPitch` / `playerRoll` / `head`), `look`,
-`controllers`, `hudSystem`, `navigation`, `remoteLogger`, `worldRaycastTargets`,
+`controllers` (`ray0`, `ray1`, `grip0`, `grip1`), `hudSystem`, `navigation`,
+`worldRaycastTargets`, `quality` (`null` when `qualityCalibration: false`),
 `setWorldControlsEnabled(enabled)`, and `getWorldControlsEnabled()`.
+Remote logging is an option consumed by navigation.
 
 This keeps every app aligned on:
 
@@ -96,8 +97,8 @@ Use the narrowest namespace that fits the app; do not reach back into individual
 runtime modules.
 
 - [core.js](./core.js) — `createSceneHudBootstrap`, `createHudSystem`,
-  `wireSceneSelection`, `renderHudFrame`,
-  `startAnimationLoop`.
+  `createQualityCalibration`, `tickQualityCalibrations`, `wireSceneSelection`,
+  `renderHudFrame`, `startAnimationLoop`.
 - [navigation/index.js](./navigation/index.js) — `createSceneNavigation`,
   `createSceneRig`, `createIsoNavigation`, `createFlatSceneViewportControls`,
   `wireSceneSelection`.
@@ -193,10 +194,11 @@ not project through the flat browser canvas. Use it for spatial inspectors.
 `setWindowLines(key, entries, opts)`, `setWindowHidden(key, hidden)`,
 `bringToFront(key)`, `isClientPointOverUi(clientX, clientY)`,
 `handleResize()`, `loadWindowSkinTextures(basePath)`,
-`applyWindowSkin(key, textures, opts)`, and
+`applyWindowSkin(key, textures, opts)`,
 `applyWindowSkinToWindows(keys, textures, opts)`, and the read-only
 `getVrYawPerScreen()`, `getVrPitchPerScreen()` (angular size of the VR surface,
-radians) and `getDragWindowKey()` (window being dragged, or `null`). Entry `color`
+radians), `getDragWindowKey()` (window being dragged, or `null`), and
+`getXrFocusDistance()` (metres in front of the shown panels). Entry `color`
 is a packed hex integer.
 
 To 9-slice frames, title strips, and matching tooltip/scrollbar/hotbar chrome,
@@ -206,16 +208,19 @@ textures and window keys; Halo owns meshes, layout, and VR hit-testing.
 whenever that window exists, and grows it so the frame fits.
 `applyWindowSkin` does not.
 
-> Reserved window keys: `status` (built-in STATUS window) and the built-in
-> SYSTEM LOG window. Do not reuse the key `status`.
+> Reserved window keys: `status` (built-in STATUS window) and `chat` (the
+> default preset's System Log window). Leave those keys to Halo.
 
 ### Path-locked camera (VR)
 
 Halo's VR placement keeps the HUD sphere still in the VR anchor's frame and lets
-the headset look around it. The sphere is separate from the world: a nearer mesh
-does not hide a panel or take a controller ray that hits one. `setXrSceneRayTest`
-can still be registered and does not change that. `getXrFocusDistance()` is the
-distance in front of the shown panels. When the application locks the camera to a path (a
+the headset look around it. The sphere is separate from the world. While a headset
+is presenting, HUD materials skip the depth test and write no depth, so a nearer
+mesh leaves a panel visible, and a controller ray that hits a panel belongs to
+that panel. `getXrFocusDistance()` is the distance in front of the shown panels,
+for placing scene content. `setXrSceneRayTest` remains only as a
+[legacy API](../docs/runtime-contracts.md#legacy-api): registering it leaves
+drawing and hit priority unchanged. When the application locks the camera to a path (a
 road, a rail, a scripted track), the picture turns away from that sphere. Two
 optional helpers from `@rb/halo/hud` (source: [hud-path-camera.js](./hud-path-camera.js))
 turn the sphere with the look and hold windows beside it:
@@ -503,15 +508,19 @@ import { wireSceneSelection } from "./core.js";
 
 wireSceneSelection({
   THREE,
-  domElement: renderer.domElement,
-  controllers,
-  isClientPointOverUi: (x, y) => hudSystem.isClientPointOverUi(x, y),
+  renderer,
+  camera,
+  hudSystem,
+  controllerRays: [controllers.ray0, controllers.ray1],
   pickFromClientPoint: (clientX, clientY) => /* domain object id */,
   pickHitFromRay: (origin, dir) => /* { id, distance, point } */,
   onSelect: (id) => {/* ... */},
   onHover: (id) => {/* ... */},
 });
 ```
+
+Desktop UI occlusion is read from `hudSystem.isClientPointOverUi`. The XR pointer
+uses `hudSystem.isPointOverUi`. `renderer` and `camera` are required.
 
 ## Advanced / manual integration
 
@@ -565,8 +574,9 @@ From the shared library root:
   and device input (`tests/input.test.mjs`) with a simulated window and sensor.
 - `npm run build` validates imports, package exports, and the unit tests.
 - `npm run test:browser` exercises the included WebGL chat and settings-window
-  examples, then the path-camera mount on desktop and in simulated XR
-  (`scripts/look-at-path-camera.mjs`).
+  examples, the path-camera mount on desktop and in simulated XR
+  (`scripts/look-at-path-camera.mjs`), and an emulated headset session
+  (`scripts/look-at-emulated-headset.mjs`).
 - `npm run audit:release` checks the candidate files and local documentation links.
 
 Use a fresh-origin browser smoke check on the smallest affected harness whenever

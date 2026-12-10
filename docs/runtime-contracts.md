@@ -15,14 +15,14 @@ Applications provide world objects, domain interpretation, and service transport
   a window below it, the UI hit test, window hover (tooltips and the resize cursor)
   and desktop presses, wheel, double-click and context menu leave that point to the
   scene.
-- From v0.3.19, in a headset the HUD sphere stays in front of the world. Panels do not test scene
-  depth (they write none), so a nearer world mesh does not hide them; leaving the headset restores a
-  material that had its own depth test. A controller ray that hits a panel belongs to that panel.
-  `hudSystem.setXrSceneRayTest((origin, direction) => distance | null)` is still accepted so existing
-  callers keep working, and it does not give that ray to the scene. `hudSystem.getXrFocusDistance()`
-  is a distance from a point (default: the viewer) in front of every visible panel, measured where the
-  panels are drawn. It places scene content; it does not cover the HUD. The desktop window stack is
-  unchanged.
+- From v0.3.19, in a headset the HUD draws on its own sphere and stays in front of the world.
+  While presenting, HUD materials skip the depth test and write no depth, so a nearer world mesh
+  leaves the panels visible. Leaving the headset restores each material's previous depth-test
+  setting. A controller ray that hits a panel belongs to that panel.
+  `hudSystem.getXrFocusDistance()` is a distance from a point (default: the viewer) in front of
+  every visible panel, measured where the panels are drawn. Place scene content there; the HUD
+  stays in front. The desktop window stack is unchanged. Applications omit
+  [`setXrSceneRayTest`](#legacy-api); that method is legacy.
 - Visible HUD text and controls render in WebGL. An invisible attached text input
   is used only as an input-method bridge where the immersive browser requires it.
 - Use a single application-provided Three.js instance. Do not import another copy
@@ -30,6 +30,14 @@ Applications provide world objects, domain interpretation, and service transport
 - Dispose listeners, frame loops, graphics resources, and temporary DOM endpoints.
 - Keep endpoint URLs, authentication, persistence, and application policy outside
   the library; feed panels through application-owned adapters/transports.
+
+### Legacy API
+
+`hudSystem.setXrSceneRayTest(test)` remains callable for applications that already
+pass a scene-ray query. `test` is `(origin, direction) => number | null`, or
+`null`. Any other value throws `TypeError`. Halo accepts the call and discards
+`test`. A HUD hit keeps the ray. New applications omit the call. Drawing and
+hit priority follow the headset rule above.
 
 [The API guide](../src/README.md) documents entry points and examples.
 [HUD skinning](../HUD-WINDOW-SKINNING.md) defines texture and hit-testing contracts.
@@ -295,10 +303,13 @@ behavior, backend integration, or exhaustive gameplay correctness.
 
 ### Migration notes
 
-Each is the consumer's own change, made when it moves to Halo v0.3.0:
+The peer change below shipped in v0.3.0 and still applies. Pin the current tag,
+`github:Rick-Boardman/vr-halo#v0.3.19`.
+
+Each is the consumer's own change when it moves onto this peer:
 
 1. Move `three` to exactly `0.185.1` in the same change as the Halo pin
-   (`github:Rick-Boardman/vr-halo#v0.3.0`); TypeScript consumers move `@types/three`
+   (`github:Rick-Boardman/vr-halo#v0.3.19`); TypeScript consumers move `@types/three`
    to 0.185. Keep one Three.js instance.
 2. Use `troika-three-text` 0.52.4 (Halo's peer). 0.49.0 breaks on 0.185.1.
 3. Consumers whose import map loads three or troika from esm.sh (chorus, demo, helix,
@@ -310,5 +321,5 @@ Each is the consumer's own change, made when it moves to Halo v0.3.0:
 5. Lattice moves its own `three` peer and devDependency to 0.185.1 and releases first;
    Lattice consumers (chorus, conduit, game-civ, helix, insight, loom) then move
    Halo, Lattice and `three` together.
-6. Valley Line no longer needs a peer mismatch: once on v0.3.0, its `three` matches
-   Halo's peer. Its `HDRLoader` and `PCFShadowMap` deprecations are its own.
+6. Valley Line's `three` matches Halo's peer on this pin. Its `HDRLoader` and
+   `PCFShadowMap` deprecations are its own.
