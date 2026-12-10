@@ -14,12 +14,12 @@ function setup({ presenting = true, windows = {} } = {}) {
   return { renderer, hud, panel, keepsDepth, runtime: createHudXrSceneDepthRuntime({ hud, renderer, vrDistance: 4.2 }) };
 }
 
-test("in a headset HUD materials test the scene's depth, and get their own setting back afterwards", () => {
+test("in a headset HUD materials do not test scene depth, and a material that did gets its setting back afterwards", () => {
   const { renderer, panel, keepsDepth, runtime } = setup();
   runtime.syncHudDepth();
-  assert.equal(panel.material.depthTest, true);
+  assert.equal(panel.material.depthTest, false);
   assert.equal(panel.material.depthWrite, false);
-  assert.equal(keepsDepth.material.depthTest, true);
+  assert.equal(keepsDepth.material.depthTest, false, "a nearer world mesh cannot hide a HUD material");
   renderer.xr.isPresenting = false;
   runtime.syncHudDepth();
   assert.equal(panel.material.depthTest, false);
@@ -32,17 +32,17 @@ test("on the desktop the HUD keeps drawing over the scene", () => {
   assert.equal(panel.material.depthTest, false);
 });
 
-test("a ray leaves the HUD to scene content nearer than the panel it reaches, in a headset only", () => {
+test("a HUD hit keeps the ray even when a registered scene query reports something nearer", () => {
   const { renderer, runtime } = setup();
   const o = new THREE.Vector3(), d = new THREE.Vector3(0, 0, -1);
   assert.equal(runtime.sceneIsNearerAlongRay(o, d, 4.2), false, "no scene test: the HUD keeps the ray");
-  runtime.setXrSceneRayTest(() => 3);
-  assert.equal(runtime.sceneIsNearerAlongRay(o, d, 4.2), true);
-  assert.equal(runtime.sceneIsNearerAlongRay(o, d, 2.5), false, "scene behind the panel");
-  runtime.setXrSceneRayTest(() => null);
-  assert.equal(runtime.sceneIsNearerAlongRay(o, d, 4.2), false, "nothing in the scene on that ray");
-  runtime.setXrSceneRayTest(() => 3);
+  runtime.setXrSceneRayTest(() => 0.2);
+  assert.equal(runtime.sceneIsNearerAlongRay(o, d, 4.2), false, "a nearer world mesh does not take a panel the ray hits");
+  assert.equal(runtime.sceneIsNearerAlongRay(o, d, 0.05), false, "the scene query is not consulted");
+  runtime.setXrSceneRayTest(null);
+  assert.equal(runtime.sceneIsNearerAlongRay(o, d, 4.2), false);
   renderer.xr.isPresenting = false;
+  runtime.setXrSceneRayTest(() => 0.2);
   assert.equal(runtime.sceneIsNearerAlongRay(o, d, 4.2), false, "desktop keeps its own rules");
   assert.throws(() => runtime.setXrSceneRayTest(42), /function or null/);
 });

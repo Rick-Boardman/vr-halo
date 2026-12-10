@@ -5,7 +5,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { installEmulatedHeadset, enterVr, exitVr, hudWindowPoint, aimController, pullTrigger, clearShot } from '../testing/emulated-headset.mjs';
+import { installEmulatedHeadset, enterVr, exitVr, hudWindowPoint, aimController, pullTrigger, clearShot, headsetColorAt } from '../testing/emulated-headset.mjs';
 import { frames, hudWindow, shownHudWindows, hudToClient, hudRowPoint, hotbarSlotPoint } from '../testing/hud-pointing.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -107,6 +107,97 @@ try {
   const helpPoint = await hudWindowPoint(page, runtime, 'help', { v: 0.6 });
   const shot = await clearShot(page, runtime, [{ id: 'help', world: [helpPoint.x, helpPoint.y, helpPoint.z] }], { idKey: 'windowKey' });
   step('clearShot finds an uncovered point on a HUD window', shot?.id === 'help', JSON.stringify(shot));
+
+  // A world mesh between the viewer and a panel must not hide the panel or take its trigger.
+  await page.evaluate(() => { globalThis.__pressedRows = []; });
+  const blockedRow = 9;
+  const blocked = await hudRowPoint(page, runtime, 'tall-list', new RegExp(`^Row ${blockedRow}$`));
+  step(`row ${blockedRow} is there to aim at through a world mesh`, blocked.found, blocked.found ? '' : JSON.stringify(blocked.rows));
+  const blockedAt = await hudWindowPoint(page, runtime, 'tall-list', { u: blocked.u, v: blocked.v });
+  await aimController(page, runtime, blockedAt, { from: { x: 0.2, y: 1.45, z: -0.1 } });
+  const between = await page.evaluate(async (at) => {
+    const THREE = await import('three');
+    const { renderer, hudSystem } = globalThis.__haloChatExample;
+    const P = new THREE.Vector3(at.x, at.y, at.z);
+    const cam = renderer.xr.getCamera();
+    const eye = cam.isArrayCamera ? cam.cameras[0] : cam;
+    const H = new THREE.Vector3().setFromMatrixPosition(eye.matrixWorld);
+    const controller = renderer.xr.getController(1);
+    const C = controller.getWorldPosition(new THREE.Vector3());
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.8, 1.8),
+      new THREE.MeshBasicMaterial({ color: 0xff00ff, toneMapped: false, side: THREE.DoubleSide, depthTest: true, depthWrite: true }),
+    );
+    mesh.name = 'halo-test-world-in-front';
+    mesh.frustumCulled = false;
+    const place = (origin) => {
+      const dir = P.clone().sub(origin);
+      const dist = dir.length();
+      dir.multiplyScalar(1 / dist);
+      mesh.position.copy(origin).addScaledVector(dir, Math.min(0.65, dist * 0.3));
+      mesh.lookAt(origin);
+      mesh.updateMatrixWorld(true);
+    };
+    place(H);
+    let scene = hudSystem.hud.root;
+    while (scene.parent) scene = scene.parent;
+    scene.add(mesh);
+    const raycaster = new THREE.Raycaster();
+    const along = (origin) => {
+      const direction = P.clone().sub(origin).normalize();
+      raycaster.set(origin, direction);
+      const hit = raycaster.intersectObject(mesh, false)[0];
+      return { hit: hit?.distance ?? null, panel: origin.distanceTo(P) };
+    };
+    let eyeRay = along(H);
+    let hand = along(C);
+    // The hand sits off the eye ray. If that ray misses, seat the mesh on the hand's ray and grow it.
+    if (!(hand.hit != null && hand.hit + 0.02 < hand.panel)) {
+      mesh.scale.set(2.2, 2.2, 1);
+      place(C);
+      eyeRay = along(H);
+      hand = along(C);
+    }
+    hudSystem.setXrSceneRayTest((origin, direction) => {
+      raycaster.set(origin, direction);
+      const hit = raycaster.intersectObject(mesh, false)[0];
+      return hit ? hit.distance : null;
+    });
+    globalThis.__haloWorldInFront = mesh;
+    const blocks = (ray) => ray.hit != null && ray.hit + 0.02 < ray.panel;
+    return {
+      blocksEye: blocks(eyeRay), blocksController: blocks(hand),
+      eyeHit: eyeRay.hit, eyePanel: eyeRay.panel, handHit: hand.hit, handPanel: hand.panel,
+    };
+  }, blockedAt);
+  step('a world mesh sits between the viewer and the panel, and on the controller ray', between.blocksEye && between.blocksController, JSON.stringify(between));
+  const covered = await headsetColorAt(page, runtime, blockedAt);
+  const magenta = (c) => c.r > 200 && c.b > 200 && c.g < 80;
+  await page.evaluate(() => { globalThis.__haloWorldInFront.visible = false; });
+  const uncovered = await headsetColorAt(page, runtime, blockedAt);
+  await page.evaluate(() => { globalThis.__haloWorldInFront.visible = true; });
+  const close = (a, b) => Math.abs(a.r - b.r) < 16 && Math.abs(a.g - b.g) < 16 && Math.abs(a.b - b.b) < 16;
+  step('the panel stays visible in front of that mesh', !magenta(covered) && close(covered, uncovered), `covered ${JSON.stringify(covered)} uncovered ${JSON.stringify(uncovered)}`);
+  const depth = await page.evaluate(() => {
+    let testing = 0, seen = 0;
+    globalThis.__haloChatExample.hudSystem.hud.root.traverse((object) => {
+      const list = Array.isArray(object.material) ? object.material : (object.material ? [object.material] : []);
+      for (const material of list) { seen += 1; if (material.depthTest) testing += 1; }
+    });
+    return { testing, seen };
+  });
+  step('HUD materials are not testing scene depth while the mesh is in front', depth.seen > 0 && depth.testing === 0, JSON.stringify(depth));
+  await pullTrigger(page);
+  const pressedThrough = await page.evaluate(() => globalThis.__pressedRows);
+  step('the trigger belongs to the panel, not the nearer world mesh', pressedThrough.join() === String(blockedRow), JSON.stringify(pressedThrough));
+  await page.evaluate(() => {
+    const mesh = globalThis.__haloWorldInFront;
+    mesh?.removeFromParent();
+    mesh?.geometry?.dispose();
+    mesh?.material?.dispose();
+    globalThis.__haloWorldInFront = null;
+    globalThis.__haloChatExample.hudSystem.setXrSceneRayTest(null);
+  });
 
   await exitVr(page, runtime);
   const after = await page.evaluate(() => {

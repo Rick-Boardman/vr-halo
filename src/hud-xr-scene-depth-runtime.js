@@ -11,16 +11,19 @@ const XR_FOCUS_MARGIN_M = 0.5;
 const XR_FOCUS_MIN_M = 0.75;
 
 /**
- * Purpose: in a headset, let real distance decide what is in front: HUD panels and scene content.
+ * Purpose: keep the headset HUD on its own sphere, in front of the world.
  *
- * While presenting XR the HUD's meshes test against the scene's depth (they still write none), so scene
- * content nearer than a panel hides it and content behind it does not. A ray that reaches a panel gives
- * way to the scene when the application reports a scene hit nearer along the same ray. On the desktop
- * nothing changes: the HUD draws over the scene and the desktop window stack (scene layers) applies.
+ * The HUD is not part of the world scene. While presenting, its materials do not test scene depth
+ * (they still write none), so a nearer world mesh cannot hide a panel; leaving the headset restores
+ * any material that had its own depth test. A controller ray that hits a panel belongs to that panel.
+ * `setXrSceneRayTest` stays callable for apps that already register a scene query, and that query is
+ * not used to take the ray. `getXrFocusDistance` is a distance in front of every shown panel, for
+ * placing scene content; it does not put the world in front of the HUD. On the desktop nothing about
+ * drawing or hit testing changes: the HUD draws over the scene and the desktop window stack applies.
  *
  * @param {object} deps
  * @param {object} deps.hud HUD state (root, ui.order, ui.windows).
- * @param {{ xr?: { isPresenting?: boolean } }} deps.renderer Renderer whose XR presentation gates this runtime.
+ * @param {{ xr?: { isPresenting?: boolean } }} deps.renderer Renderer whose XR presentation gates the depth sync.
  * @param {number} deps.vrDistance Default HUD distance in meters (a window's distance is vrDistance - vrZ).
  * @param {number} [deps.vrDepthMinRadius] The nearest a window can be pushed, in meters.
  * @param {() => ({ x: number, y: number, z: number } | null)} [deps.getHeadPosition] The viewer's head in world space.
@@ -33,30 +36,32 @@ const XR_FOCUS_MIN_M = 0.75;
  */
 export function createHudXrSceneDepthRuntime({ hud, renderer, vrDistance, vrDepthMinRadius, getHeadPosition = () => null } = {}) {
   const minRadius = Number.isFinite(Number(vrDepthMinRadius)) ? Number(vrDepthMinRadius) : HUD_VR_DEPTH_MIN_RADIUS_M;
-  let sceneRayTest = null;
   let depthApplied = false;
 
   function presenting() {
     return !!renderer?.xr?.isPresenting;
   }
 
+  /**
+   * Accept a scene-ray query so existing callers keep working. The query is not stored and not
+   * consulted: a HUD hit wins whenever the ray hits the HUD at all.
+   */
   function setXrSceneRayTest(test) {
     if (test != null && typeof test !== "function") throw new TypeError("setXrSceneRayTest: expected a function or null");
-    sceneRayTest = test ?? null;
   }
 
-  /** True when the application's scene has a hit along this world ray nearer than the HUD hit. */
-  function sceneIsNearerAlongRay(origin, direction, hudDistance) {
-    if (!presenting() || !sceneRayTest || !Number.isFinite(hudDistance)) return false;
-    const reported = sceneRayTest(origin, direction);
-    if (reported == null) return false;
-    const sceneDistance = Number(reported);
-    return Number.isFinite(sceneDistance) && sceneDistance >= 0 && sceneDistance < hudDistance;
+  /**
+   * Always false. World geometry does not take a ray that reaches a panel, in a headset or on
+   * the desktop. `hudDistance` is the panel hit; it is not compared with a scene hit.
+   */
+  function sceneIsNearerAlongRay(_origin, _direction, _hudDistance) {
+    return false;
   }
 
   /**
    * A distance, in meters, from `from` (default: the viewer's head) that is in front of every shown HUD panel.
    * Panels are measured where they are drawn (their hit surfaces); one not drawn yet, from its configured depth.
+   * Placing scene content at this distance does not cover the HUD.
    */
   function getXrFocusDistance({ from = null, margin = XR_FOCUS_MARGIN_M, min = XR_FOCUS_MIN_M } = {}) {
     const origin = from ?? getHeadPosition();
@@ -78,13 +83,13 @@ export function createHudXrSceneDepthRuntime({ hud, renderer, vrDistance, vrDept
     return Math.max(min, nearest - margin);
   }
 
-  function setMaterialDepth(material, on) {
+  function setMaterialDepth(material, onTop) {
     if (!material) return;
     const data = material.userData ?? (material.userData = {});
-    if (on) {
+    if (onTop) {
       if (data.haloXrBaseDepthTest === undefined) data.haloXrBaseDepthTest = material.depthTest;
-      if (material.depthTest !== true) {
-        material.depthTest = true;
+      if (material.depthTest !== false) {
+        material.depthTest = false;
         material.needsUpdate = true;
       }
     } else if (data.haloXrBaseDepthTest !== undefined) {
@@ -97,8 +102,9 @@ export function createHudXrSceneDepthRuntime({ hud, renderer, vrDistance, vrDept
   }
 
   /**
-   * Per frame: while presenting, every HUD material tests depth (new windows and rebuilt text included);
-   * when presentation ends, each gets its own setting back.
+   * Per frame: while presenting, every HUD material skips the depth test (new windows and rebuilt
+   * meshes included), so the world cannot hide the sphere; when presentation ends, each material
+   * gets its own setting back.
    */
   function syncHudDepth() {
     const on = presenting();

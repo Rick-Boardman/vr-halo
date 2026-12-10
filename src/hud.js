@@ -712,7 +712,7 @@ export function createHudSystem(
     groupRenderOrder: HUD_GROUP_RENDER_ORDER,
     markDirty,
   });
-  // In a headset, distance decides what is in front (hud-xr-scene-depth-runtime.js).
+  // The headset HUD stays on its own sphere, in front of the world (hud-xr-scene-depth-runtime.js).
   const _xrSceneDepthRuntime = createHudXrSceneDepthRuntime({
     hud, renderer, vrDistance: _vrDistance, vrDepthMinRadius: _vrDepthMinRadius,
     getHeadPosition: () => {
@@ -1484,7 +1484,7 @@ export function createHudSystem(
     raiseSceneLayer: (key, layer) => _sceneLayerRuntime.raiseSceneLayer(key, layer),
     lowerSceneLayer: (key) => _sceneLayerRuntime.lowerSceneLayer(key),
     isSceneLayerRaised: (key) => _sceneLayerRuntime.isSceneLayerRaised(key),
-    // Headset depth between the HUD and the scene (hud-xr-scene-depth-runtime.js).
+    // Headset HUD stays in front of the world (hud-xr-scene-depth-runtime.js). setXrSceneRayTest is a no-op for hit priority.
     setXrSceneRayTest: (test) => _xrSceneDepthRuntime.setXrSceneRayTest(test),
     getXrFocusDistance: (options) => _xrSceneDepthRuntime.getXrFocusDistance(options),
     enterVR,

@@ -162,6 +162,66 @@ export function clearShot(page, runtime, candidates, { hand = "right", idKey = "
   }, { expr: runtime, candidates, hand, idKey });
 }
 
+/**
+ * The colour the presenting headset drew at a world point, from the left eye, as 0–255 RGBA.
+ * Reads the XR framebuffer on the next frame (IWER's side-by-side canvas when it is not a host).
+ * This is not a physical display.
+ * @param {{ x: number, y: number, z: number }} at World point.
+ * @returns {Promise<{ r: number, g: number, b: number, a: number, x: number, y: number }>}
+ */
+export function headsetColorAt(page, runtime, at, { timeout = 5000 } = {}) {
+  return page.evaluate(async ({ expr, at, timeout }) => {
+    const { renderer, hudSystem } = (0, eval)(expr);
+    const THREE = await import("three");
+    if (renderer.xr.isPresenting !== true) throw new Error("headsetColorAt: not presenting");
+    let scene = hudSystem?.hud?.root ?? null;
+    while (scene?.parent) scene = scene.parent;
+    if (!scene) throw new Error("headsetColorAt: no scene");
+    const point = new THREE.Vector3(at.x, at.y, at.z);
+    const sample = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        scene.onAfterRender = previous;
+        reject(new Error("headsetColorAt: no frame"));
+      }, timeout);
+      const previous = scene.onAfterRender;
+      scene.onAfterRender = function (glRenderer, renderedScene, camera) {
+        scene.onAfterRender = previous;
+        clearTimeout(timer);
+        if (typeof previous === "function") {
+          try { previous.call(this, glRenderer, renderedScene, camera); } catch { /* the sample still stands */ }
+        }
+        try {
+          const eye = camera?.isArrayCamera ? camera.cameras?.[0] : camera;
+          if (!eye) throw new Error("headsetColorAt: no eye camera");
+          eye.updateMatrixWorld?.(true);
+          const ndc = point.clone().project(eye);
+          const view = eye.viewport;
+          if (!view || Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1 || ndc.z < -1 || ndc.z > 1) {
+            throw new Error(`headsetColorAt: point is outside the left eye (${ndc.x.toFixed(3)}, ${ndc.y.toFixed(3)}, ${ndc.z.toFixed(3)})`);
+          }
+          const x = Math.min(view.x + view.z - 1, Math.max(view.x, Math.floor(view.x + (ndc.x * 0.5 + 0.5) * view.z)));
+          const y = Math.min(view.y + view.w - 1, Math.max(view.y, Math.floor(view.y + (ndc.y * 0.5 + 0.5) * view.w)));
+          const gl = glRenderer.getContext();
+          const pixel = new Uint8Array(4);
+          const layer = glRenderer.xr.getSession()?.renderState?.baseLayer;
+          const framebuffer = layer?.framebuffer ?? null;
+          let restore = null;
+          if (framebuffer && gl.READ_FRAMEBUFFER) {
+            restore = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
+          }
+          gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+          if (restore !== null) gl.bindFramebuffer(gl.READ_FRAMEBUFFER, restore);
+          resolve({ r: pixel[0], g: pixel[1], b: pixel[2], a: pixel[3], x, y });
+        } catch (error) {
+          reject(error);
+        }
+      };
+    });
+    return sample;
+  }, { expr: runtime, at, timeout });
+}
+
 /** Press and release a controller's trigger: a WebXR select. */
 export async function pullTrigger(page, { hand = "right", holdMs = 150 } = {}) {
   await page.evaluate(hand => globalThis.__haloEmulatedHeadset.controllers[hand].updateButtonValue("trigger", 1), hand);

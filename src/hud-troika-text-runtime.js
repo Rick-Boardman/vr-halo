@@ -806,14 +806,13 @@ export function createHudTroikaTextRuntime({
                   // no-op
                 }
                 try {
-                  // In a headset HUD text tests the scene's depth like the rest of the HUD
-                  // (hud-xr-scene-depth-runtime.js): scene content nearer than a panel hides its text too.
-                  const depthTest = this._depthTest || !!args[0]?.xr?.isPresenting;
+                  // HUD text stays on the sphere, in a headset too: presentation does not turn depth
+                  // testing on (hud-xr-scene-depth-runtime.js). World geometry does not hide the glyphs.
                   const mat = obj.material;
                   if (Array.isArray(mat)) {
-                    for (const m of mat) _setMaterialHudText(m, depthTest);
+                    for (const m of mat) _setMaterialHudText(m, this._depthTest);
                   } else {
-                    _setMaterialHudText(mat, depthTest);
+                    _setMaterialHudText(mat, this._depthTest);
                   }
                 } catch {
                   // no-op
