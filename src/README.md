@@ -212,7 +212,10 @@ whenever that window exists, and grows it so the frame fits.
 ### Path-locked camera (VR)
 
 Halo's VR placement keeps the HUD sphere still in the VR anchor's frame and lets
-the headset look around it. When the application locks the camera to a path (a
+the headset look around it. The sphere is separate from the world: a nearer mesh
+does not hide a panel or take a controller ray that hits one. `setXrSceneRayTest`
+can still be registered and does not change that. `getXrFocusDistance()` is the
+distance in front of the shown panels. When the application locks the camera to a path (a
 road, a rail, a scripted track), the picture turns away from that sphere. Two
 optional helpers from `@rb/halo/hud` (source: [hud-path-camera.js](./hud-path-camera.js))
 turn the sphere with the look and hold windows beside it:

@@ -36,7 +36,7 @@ import { createHudVrBasisScratch } from "./hud-vr-basis-runtime.js";
  * @param {object} deps.rayOrigin Shared scratch Vector3 for ray origin.
  * @param {object} deps.rayDir Shared scratch Vector3 for ray direction.
  * @param {object} deps.raycaster Shared THREE.Raycaster.
- * @param {(origin: object, direction: object, hudDistance: number) => boolean} [deps.sceneIsNearerAlongRay] True when scene content is nearer along the ray than the panel it reaches; the ray then leaves the HUD to the scene.
+ * @param {(origin: object, direction: object, hudDistance: number) => boolean} [deps.sceneIsNearerAlongRay] Reserved scene query. A panel the ray hits keeps the ray; this does not yield it to the world.
  * @param {object} deps.vrHudPosW Shared scratch Vector3 for HUD world position.
  * @param {object} deps.vrHudQuatW Shared scratch Quaternion for HUD world orientation.
  * @param {object} deps.vrHudQuatWInv Shared scratch Quaternion (inverse HUD orientation).
@@ -383,7 +383,7 @@ export function createHudVrPointerRuntime({
       if (!rc) {
         return null;
       }
-      // Scene content in front of the panel (a card brought forward in the headset) takes the ray.
+      // A panel the ray hits keeps it. World geometry, however near, does not take the trigger.
       if (!forcedKey && sceneIsNearerAlongRay(rayOrigin, rayDir, rc.t)) {
         return null;
       }
