@@ -1,5 +1,16 @@
 # Halo Runtime
 
+## Spatial batches
+
+Import `spatialBatches` from `@rb/halo/src/spatial-batches.js`. Call
+`spatialBatches(placements, { size: 64 })` once for static objects with
+finite x and z coordinates. Supply x and z accessors for custom rows.
+Each occupied cell holds the original items in input order. Its
+`intersects(x, z, radius)` includes touching edges. Test individual
+placements inside those cells for exact distances. Include object bounds
+in the query radius when needed. Rebuild when positions change. The app
+owns meshes and disposal.
+
 Shared WebXR + desktop + mobile runtime library for the canonical scene rig, HUD,
 navigation, and XR plumbing for browser applications.
 

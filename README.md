@@ -36,6 +36,7 @@ HTTPS outside localhost and a compatible browser/device.
 - Desktop window layout (`src/hud-desktop-layout.js`): the application gives each window's frame for a viewport;
   Halo applies them, keeps windows a person moved or resized, fits every frame on screen, places the hotbar and
   schedules layout and the hotbar's first appearance.
+- Sparse XZ batches for scenery culling and detail selection (see the runtime API).
 - World-object selection, XR controllers, frame timing, and cleanup helpers.
 - Device input: keys, XR sticks and buttons, VR hands and phone tilt mapped to
   configurable axes and actions, with the motion-permission rules built in.
@@ -46,10 +47,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.3.19:
+Pin the current tag, Halo v0.3.20:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.19
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.20
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable
