@@ -26,6 +26,8 @@ HTTPS outside localhost and a compatible browser/device.
 
 ## What it provides
 
+`@rb/halo/src/view-layout.js` provides opt-in `lookAtPoint(from, target)` rig angles, `frameDistance(radius, verticalDegrees, aspect, padding)` in world units, `panelBudget(width, height, immersive)` in CSS pixels, `detailBand(distance, ascendingThresholds)` and `placeTabletop(rig, x, z, scale, eye, surface, reach)` with physical eye height, surface height and reach in metres. Existing controls remain unchanged.
+
 - Scene/HUD bootstrap and canonical render ordering.
 - Desktop, touch, flat/isometric, and immersive navigation primitives.
 - WebGL HUD windows, text, tooltips, skins, editors, form controls, a graphics and sound
