@@ -50,6 +50,15 @@ const ownThree = args.includes('--own-three');
 const overlay = flag('overlay', null);
 // --enter name=selector, repeatable and in order, replaces that consumer's declared entry flow.
 const entryOverrides = new Map();
+const queries = new Map();
+args.forEach((arg, i) => {
+  if (arg !== '--query') return;
+  const match = /^([^=]+)=([^=]+)=([\s\S]*)$/.exec(args[i + 1] || '');
+  if (!match) throw new Error('consumer gate: --query requires <consumer>=<key>=<value>');
+  const params = queries.get(match[1]) ?? new URLSearchParams();
+  params.set(match[2], match[3]);
+  queries.set(match[1], params);
+});
 args.forEach((arg, i) => {
   if (arg !== '--enter') return;
   const match = /^([^=]+)=(.+)$/.exec(args[i + 1] || '');
@@ -84,10 +93,10 @@ const threeVersion = ownThree ? null : JSON.parse(await readFile(join(threeRoot,
 const snapshot = await prepareConsumers(sourceRoot, join(halo, '.scratchpad'), only);
 const { root, consumers } = snapshot;
 let browser;
-const unknownEntries = [...entryOverrides.keys()].filter((name) => !consumers.some((consumer) => consumer.name === name));
+const unknownEntries = [...entryOverrides.keys(), ...queries.keys()].filter((name) => !consumers.some((consumer) => consumer.name === name));
 let server;
 try {
-if (unknownEntries.length) throw new Error(`consumer gate: --enter names an unselected consumer: ${unknownEntries.join(', ')}`);
+if (unknownEntries.length) throw new Error(`consumer gate: --enter or --query names an unselected consumer: ${unknownEntries.join(', ')}`);
 for (const consumer of consumers) {
   if (entryOverrides.has(consumer.name)) consumer.enter = entryOverrides.get(consumer.name);
 }
@@ -159,7 +168,12 @@ for (const consumer of consumers) {
     }
   });
   try {
-    await page.goto(`${origin}/${consumer.name}/`, { waitUntil: 'load', timeout: 30000 });
+    const address = new URL(`${origin}/${consumer.name}/`);
+    if (queries.has(consumer.name)) {
+      address.search = queries.get(consumer.name).toString();
+      console.log(`consumer gate: ${consumer.name} query keys: ${[...queries.get(consumer.name).keys()].join(', ')}`);
+    }
+    await page.goto(address.href, { waitUntil: 'load', timeout: 30000 });
     // 'load' does not wait for a module's dynamic import(), so a menu can be on screen
     // before its handlers are attached. Let the module graph settle before the first click.
     if (consumer.enter.length) {
