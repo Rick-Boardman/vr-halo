@@ -24,6 +24,10 @@ Open http://127.0.0.1:8080/examples/chat-panel/. No account, API key, private
 repository, neighboring checkout, or cloud deployment is required. WebXR needs
 HTTPS outside localhost and a compatible browser/device.
 
+## Environment helpers
+
+Import `daylight(hour, offset)`, `phaseLight(time, count, fade)` and `fitPanel(x, y, width, height, viewportWidth, viewportHeight, inset)` from `@rb/halo/src/environment.js`. The first two return solar angles and twilight weights or phase indices and a smooth blend for any renderer. For example, sample `phaseLight(days / 3)` for four three-day seasons. Panel bounds use CSS pixels. These pure helpers own no scene or event listeners.
+
 ## What it provides
 
 `@rb/halo/src/view-layout.js` provides opt-in `lookAtPoint(from, target)` rig angles, `frameDistance(radius, verticalDegrees, aspect, padding)` in world units, `panelBudget(width, height, immersive)` in CSS pixels, `detailBand(distance, ascendingThresholds)` and `placeTabletop(rig, x, z, scale, eye, surface, reach)` with physical eye height, surface height and reach in metres. Existing controls remain unchanged.
