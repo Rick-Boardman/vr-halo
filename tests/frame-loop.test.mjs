@@ -25,6 +25,19 @@ test("startAnimationLoop feeds the loop timestamp through THREE.Timer", () => {
   assert.equal(frames[1].frame, "xr-frame");
 });
 
+test("a frame stamped before initialization does not rewind the simulation", () => {
+  for (const maxDelta of [null, 0.05]) {
+    const renderer = fakeRenderer();
+    const frames = [];
+    const start = performance.now() - 12;
+    startAnimationLoop({ renderer, THREE, maxDelta, onFrame: frame => frames.push(frame) });
+    renderer.callback(start, "first");
+    renderer.callback(start + 16);
+    assert.deepEqual(frames[0], { dt: 0, timestamp: start, frame: "first" });
+    assert.ok(Math.abs(frames[1].dt - 0.016) < 1e-9);
+  }
+});
+
 test("startAnimationLoop clamps dt to maxDelta", () => {
   const renderer = fakeRenderer();
   const frames = [];

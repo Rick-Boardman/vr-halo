@@ -44,7 +44,9 @@ export function startAnimationLoop({
   renderer.setAnimationLoop((timestamp, frame) => {
     timer.update(timestamp);
     const rawDelta = timer.getDelta();
-    const dt = maxDelta == null ? rawDelta : Math.min(maxDelta, rawDelta);
+    // The first RAF timestamp can predate timer construction within a frame.
+    // Keep the real timestamp for XR, but never advance a simulation backwards.
+    const dt = Math.max(0, maxDelta == null ? rawDelta : Math.min(maxDelta, rawDelta));
     onFrame({ dt, timestamp, frame });
   });
 }
