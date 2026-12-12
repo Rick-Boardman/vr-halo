@@ -36,6 +36,7 @@ HTTPS outside localhost and a compatible browser/device.
 - Desktop window layout (`src/hud-desktop-layout.js`): the application gives each window's frame for a viewport;
   Halo applies them, keeps windows a person moved or resized, fits every frame on screen, places the hotbar and
   schedules layout and the hotbar's first appearance.
+- Sparse XZ batches for scenery culling and detail selection (see the runtime API).
 - World-object selection, XR controllers, frame timing, and cleanup helpers.
 - Device input: keys, XR sticks and buttons, VR hands and phone tilt mapped to
   configurable axes and actions, with the motion-permission rules built in.
@@ -46,10 +47,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.3.19:
+Pin the current tag, Halo v0.3.20:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.19
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.20
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable
@@ -116,6 +117,10 @@ clicks in order, once the page's network is idle, before it waits for a visible 
 A hidden canvas with no declared entry fails with that instruction instead of a timeout.
 `--enter name=selector` (repeatable, in order) replaces a consumer's entry flow for one run,
 to try it before the consumer commits it.
+For a game with a public standalone mode and no lobby server in the isolated
+harness, pass `--query garbage-can-race=solo=1`. Repeat the flag for more
+parameters. Use public options only. The gate records the keys and serves
+unchanged consumer files. This tests solo entry and does not exercise a live lobby.
 It also serves this checkout's `three` (the exact peer) to each consumer's
 `node_modules/three`, since moving the Halo pin moves `three` too; `--own-three` keeps each
 consumer's freshly installed locked copy. Run it before tagging a release; see `scripts/consumer-gate.mjs`.
