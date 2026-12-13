@@ -2,6 +2,7 @@
 // Internal UI overlays (Tooltip + Context Menu).
 // Extracted from hud.js for Phase 2 modularization.
 
+import { rowBounds, findVisibleLineIndex } from "./hud-row-hit.js";
 import { getTextRenderInfo } from "troika-three-text";
 import { contrastHudInk } from "./hud-appearance-tokens.js";
 
@@ -486,14 +487,11 @@ export function createHudUiOverlays({
       if (meta && meta.length && !w.collapsed) {
         const dot = getHudGlyphDotSizePx(renderer);
         const pad = HUD_OVERLAY_PADDING_PX;
-        const contentX = w.x + pad;
-        const contentY = w.y + titleH + pad;
-        const hasScroll = !!objs.scrollTrack;
-        const contentW = w.w - pad * 2 - (hasScroll ? HUD_SCROLLBAR_RESERVED_WIDTH_PX : 0);
-        const contentH = h - titleH - pad * 2;
+        const { contentX, contentY, contentW, contentH } = rowBounds(w, objs, titleH, pad,
+          objs.scrollTrack ? HUD_SCROLLBAR_RESERVED_WIDTH_PX : 0);
         if (rectContains(contentX, contentY, contentW, contentH, px, py)) {
           const lineH = getHudTextLineHeightPx(dot);
-          const idx = Math.floor((py - contentY) / lineH);
+          const idx = findVisibleLineIndex(meta, py - contentY, lineH);
           const row = meta[idx];
           if (row && typeof row.text === "string") lineText = row.text;
           holdEligible = !!row && !row.toggleKey;
@@ -816,14 +814,11 @@ export function createHudUiOverlays({
       const meta = objs?._visibleLineMeta;
       if (meta && meta.length && !w.collapsed) {
         const pad = HUD_OVERLAY_PADDING_PX;
-        const contentX = w.x + pad;
-        const contentY = w.y + titleH + pad;
-        const hasScroll = !!objs.scrollTrack;
-        const contentW = w.w - pad * 2 - (hasScroll ? HUD_SCROLLBAR_RESERVED_WIDTH_PX : 0);
-        const contentH = h - titleH - pad * 2;
+        const { contentX, contentY, contentW, contentH } = rowBounds(w, objs, titleH, pad,
+          objs.scrollTrack ? HUD_SCROLLBAR_RESERVED_WIDTH_PX : 0);
         if (rectContains(contentX, contentY, contentW, contentH, pointer.x, pointer.y)) {
           const lineH = getHudTextLineHeightPx(dot);
-          const idx = Math.floor((pointer.y - contentY) / lineH);
+          const idx = findVisibleLineIndex(meta, pointer.y - contentY, lineH);
           const row = meta[idx];
           if (
             row?.actionButton &&

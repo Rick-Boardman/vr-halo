@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { rowBounds, findVisibleLineIndex } from "./hud-row-hit.js";
 import { HUD_WINDOW_RESIZE_HANDLE_SIZE_PX, HUD_SCROLLBAR_RESERVED_WIDTH_PX, HUD_SCROLLBAR_TRACK_WIDTH_PX, HUD_SCROLLBAR_RIGHT_INSET_PX, HUD_WINDOW_CONTENT_TOP_MARGIN_PX } from "./hud-layout-policy.js";
 import { getHudWindowControlRects } from "./hud-window-skin-runtime.js";
 
@@ -90,26 +91,6 @@ export function createHudClickRuntime({
   restoreAllHidden = null,
   sceneLayerOwnsPoint = () => false,
 } = {}) {
-  function findVisibleLineIndex(meta, localY, lineH) {
-    if (!Array.isArray(meta) || !meta.length || !Number.isFinite(localY)) return -1;
-
-    let hasExplicitRowMetrics = false;
-    for (let index = 0; index < meta.length; index += 1) {
-      const row = meta[index];
-      const rowTop = Number(row?.rowTopPx);
-      const rowHeight = Number(row?.rowHeightPx);
-      if (!Number.isFinite(rowTop) || !Number.isFinite(rowHeight) || rowHeight <= 0) continue;
-      hasExplicitRowMetrics = true;
-      if (localY >= rowTop && localY < rowTop + rowHeight) {
-        return index;
-      }
-    }
-
-    if (hasExplicitRowMetrics) return -1;
-    const index = Math.floor(localY / lineH);
-    return index >= 0 && index < meta.length ? index : -1;
-  }
-
   function hasActiveScrollbar(objs) {
     return !!(objs?.scrollTrack?.visible && objs?.scrollThumb?.visible);
   }
@@ -427,7 +408,7 @@ export function createHudClickRuntime({
                 return;
               }
               if (meta && meta.length) {
-                const cy = w.y + titleHeightPx + overlayPaddingPx;
+                const { contentY: cy } = rowBounds(w, objs, titleHeightPx, overlayPaddingPx);
                 const idx = findVisibleLineIndex(meta, py - cy, lineH);
                 const row = meta[idx];
                 if (
@@ -522,10 +503,7 @@ export function createHudClickRuntime({
         }
         if (meta && meta.length) {
           const dot = getHudGlyphDotSizePx(renderer);
-          const contentX = w.x + overlayPaddingPx;
-          const contentY = w.y + titleHeightPx + overlayPaddingPx;
-          const contentW = w.w - overlayPaddingPx * 2;
-          const contentH = h - titleHeightPx - overlayPaddingPx * 2;
+          const { contentX, contentY, contentW, contentH } = rowBounds(w, objs, titleHeightPx, overlayPaddingPx);
 
           if (rectContains(contentX, contentY, contentW, contentH, px, py)) {
             const lineH = getHudTextLineHeightPx(dot);
