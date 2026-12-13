@@ -7,7 +7,7 @@
  * Side effects: none; the exported object is frozen to preserve a shared immutable default policy.
  */
 export const DESKTOP_NAVIGATION_DEFAULTS = Object.freeze({
-  mouseLookButton: 2,
+  mouseLookButton: 0,
   mouseLookSensitivity: 0.003,
   mouseDragThresholdPx: 3,
   baseSpeed: 2.2,

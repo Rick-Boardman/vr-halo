@@ -35,6 +35,7 @@ export function createKeyboardTravel({ host=window, enabled=()=>true, arrows=fal
   function pan(camera,target,distance,moveCamera=true){
     const {x,y}=read();
     if(!x && !y)return false;
+    camera.updateWorldMatrix?.(true,false);
     const m=camera.matrixWorld.elements;
     const scale=distance/(Math.hypot(m[0],m[2])||1);
     const dx=scale*(m[0]*x+m[2]*y), dz=scale*(m[2]*x-m[0]*y);
