@@ -1,3 +1,4 @@
+import {createFieldDictation,speechRecognitionConstructor} from "./dictation.js";
 // SPDX-License-Identifier: Apache-2.0
 import {drawKeyboard} from "./keyboard.js";
 // One drawing and hit list for desktop, touch, and the immersive controller ray.
@@ -97,6 +98,14 @@ export function openFeedback(app, site, endpoint = "/api/contact/submissions") {
   canvas.height = Math.floor(width*1.01);
   c.scale(canvas.width/640,canvas.height/646);
   let zones=[], kind=kinds[0], values=["","",""], field=2, consent=false, busy=false, receipt="", notice="", upper=false;
+  let voiceField=2;
+  const mic=createFieldDictation({
+    Recognition:speechRecognitionConstructor(),
+    getText:()=>values[voiceField],
+    setText:text=>{values[voiceField]=text.slice(0,voiceField===2?2000:150);},
+    onChange:()=>{if(!signal.aborted)draw();},
+  });
+  signal.addEventListener("abort",()=>mic.dispose(),{once:true});
   const close = () => { controller.abort(); dialog.remove(); active=null; };
   active = close;
   function hit(x,y) {
@@ -115,6 +124,7 @@ export function openFeedback(app, site, endpoint = "/api/contact/submissions") {
   }
   async function send() {
     if (busy) return;
+    mic.dispose();
     let data;
     try { data=feedbackPayload(app,kind,values,consent); }
     catch(error) { notice=error.message; return; }
@@ -136,7 +146,7 @@ export function openFeedback(app, site, endpoint = "/api/contact/submissions") {
     notice="";
     const v=values[field];
     if (key==="Backspace") values[field]=[...v].slice(0,-1).join("");
-    else if (key==="Tab" || key==="Enter") field=(field+1)%3;
+    else if (key==="Tab" || key==="Enter") { mic.dispose(); field=(field+1)%3; }
     else if ([...key].length===1 && v.length<(field===2?2000:150)) values[field]+=key;
   }
   window.addEventListener("keydown",e=>{
@@ -163,7 +173,7 @@ export function openFeedback(app, site, endpoint = "/api/contact/submissions") {
       c.textAlign="center"; label(text,x+w/2,y+h/2+7,21,"#ffffff",w-8); c.textAlign="left";
       if (!busy || run===close) zones.push([x,y,w,h,run]);
     }
-    label(app+"   /   Feedback",18,36,25,"#9ae6d6",500);
+    label(app+"   /   Feedback",18,36,25,"#9ae6d6",385);
     button(536,6,90,41,"Close",close);
     if (receipt) {
       label("Thank you. Feedback received.",22,207,31);
@@ -171,18 +181,21 @@ export function openFeedback(app, site, endpoint = "/api/contact/submissions") {
       button(22,315,596,60,"Return to "+app,close,true);
       refresh(); return;
     }
+    if(mic.supported)button(418,6,110,41,mic.button().label,()=>{
+      notice="";voiceField=field;mic.toggle();
+    },mic.snapshot().listening);
     kinds.forEach((k,i)=>button(14+i*206,56,200,44,k,()=>{kind=k;},kind===k));
     ["Name","Email","Message (20+ characters)"].forEach((name,i)=>{
       const v=values[i]+(field===i?"│":"");
       const y=109+(i===2?57:0);
       const x=i===1?322:14;
-      button(x,y,i===2?612:304,i===2?111:50,"",()=>{field=i;},field===i);
+      button(x,y,i===2?612:304,i===2?111:50,"",()=>{if(field!==i)mic.dispose();field=i;},field===i);
       if (!v || v==="│") label(name+v,x+10,y+32,21,"#c3d6df");
       else if (i!==2) label(v.slice(-24),x+9,y+32,21,"white",285);
       else (v.match(/.{1,48}/gu)||[]).slice(-4).forEach((line,j)=>label(line,24,y+24+j*25,21,"white",590));
     });
     button(14,285,612,42,(consent?"[x] ":"[ ] ")+"Allow the team to contact me about this message",()=>{consent=!consent;},consent);
-    label(notice || "Choose a field and type or tap the keys.",16,356,20,"#ffda96");
+    label(mic.statusText() || notice || (mic.supported?"Mic uses browser speech services. Review before sending.":"Choose a field and type or tap the keys."),16,356,20,"#ffda96");
     drawKeyboard(button,type,upper,value=>{upper=value;});
     button(14,592,612,46,busy?"Sending…":"Send feedback",send,true);
     refresh();

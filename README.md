@@ -156,3 +156,7 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 - [LICENSE](LICENSE) and [NOTICE](NOTICE)
 
 Set `navigationOptions.rightDragPan` to `true` for right-button ground-plane panning at the current facing and height. Drag-to-look keeps its existing button and takes priority if already assigned to the right button. HUD presses and headset input stay separate.
+
+Use `pitchMode: "flight"` in free flight for local yaw, pitch and roll through the poles. Use `mouseLookButton: 0, rightDragPan: true` for rotation and panning.
+
+Feedback offers browser dictation via `@rb/halo/src/ui/dictation.js`. Bind `createFieldDictation` to a draft with getText and setText, pass Recognition from speechRecognitionConstructor(), and dispose on close. Browser speech services may process audio remotely. Mic requires user activation and never submits.

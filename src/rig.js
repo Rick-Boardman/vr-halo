@@ -33,7 +33,7 @@ export const DEFAULT_SCENE_RIG_PITCH_CLAMP_EPSILON_RAD = 0.02;
  * @param {unknown} [options.desktopStartPos] Optional starting position for the rig root; defaults to `(0, 1.6, 4)` when omitted.
  * @param {number} [options.initialYaw=0] Initial yaw angle in radians.
  * @param {number} [options.initialPitch=0] Initial pitch angle in radians.
- * @param {"wrap" | "clamp"} [options.pitchMode="wrap"] Pitch handling mode for applyLook.
+ * @param {"wrap" | "clamp" | "flight"} [options.pitchMode="wrap"] Pitch handling mode for applyLook.
  * @param {number} [options.pitchClampEps=DEFAULT_SCENE_RIG_PITCH_CLAMP_EPSILON_RAD] Epsilon in radians subtracted from vertical pitch limits when clamp mode is enabled.
  * @param {boolean} [options.vrPivotCompensation=true] Whether VR look application should translate the rig so the headset pivot stays fixed during rotation.
  * @param {boolean} [options.addToScene=true] Whether the created rig root should be added to the supplied scene automatically.
@@ -174,7 +174,7 @@ export function createSceneRig({
 
     // Optional pitch clamping: enforce by projecting to Euler, clamping pitch,
     // then reconstituting the quaternion. (Wrap mode does not constrain.)
-    if (pitchMode !== "wrap") {
+    if (pitchMode === "clamp") {
       const lim = Math.PI * 0.5 - Math.max(0, Number(pitchClampEps) || 0);
       _eulerYXZ.setFromQuaternion(state.q, "YXZ");
       _eulerYXZ.x = clamp(_eulerYXZ.x, -lim, lim);
@@ -266,6 +266,7 @@ export function createSceneRig({
         // accumulate unwanted roll. Premultiplying by a world-up rotation
         // keeps the result Ry(yaw)·Rx(pitch) with roll fixed at zero.
         _axisWorld.copy(_axisUp);
+        if (pitchMode === "flight") _axisWorld.applyQuaternion(state.q);
         _qDelta.setFromAxisAngle(_axisWorld, d);
         state.q.premultiply(_qDelta);
         state.q.normalize();
