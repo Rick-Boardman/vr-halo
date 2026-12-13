@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import {drawKeyboard} from "./keyboard.js";
 // One drawing and hit list for desktop, touch, and the immersive controller ray.
 const kinds = ["Suggestion", "Problem", "Praise"];
 let immersive, active;
@@ -182,16 +183,7 @@ export function openFeedback(app, site, endpoint = "/api/contact/submissions") {
     });
     button(14,285,612,42,(consent?"[x] ":"[ ] ")+"Allow the team to contact me about this message",()=>{consent=!consent;},consent);
     label(notice || "Choose a field and type or tap the keys.",16,356,20,"#ffda96");
-    ["1234567890","qwertyuiop","asdfghjkl@","zxcvbnm.-_"].forEach((row,j)=>{
-      [...row].forEach((ch,i)=>{
-        const key=upper?ch.toUpperCase():ch;
-        button(14+i*62,368+j*44,55,39,key,()=>type(key));
-      });
-    });
-    button(14,544,105,40,"Shift",()=>{upper=!upper;},upper);
-    button(126,544,63,40,"+",()=>type("+"));
-    button(196,544,246,40,"Space",()=>type(" "));
-    button(449,544,177,40,"Backspace",()=>type("Backspace"));
+    drawKeyboard(button,type,upper,value=>{upper=value;});
     button(14,592,612,46,busy?"Sending…":"Send feedback",send,true);
     refresh();
   }
