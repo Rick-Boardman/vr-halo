@@ -16,6 +16,7 @@ function resolvePosition(value, fallback) {
 
 /**
  * Create a shared Three.js scene, camera, renderer, and orbit-controls viewport inside a supplied canvas host.
+ * Left drag rotates and right drag pans even while Shift accelerates keyboard travel.
  * Purpose: centralize the common fullscreen demo bootstrap for orbit-driven scenes so app launchers reuse one viewport factory instead of duplicating camera and renderer setup.
  * @param {object} [options={}] Orbit viewport configuration.
  * @param {any} options.THREE Three.js namespace that must expose Scene, PerspectiveCamera, WebGLRenderer, and OrbitControls.
@@ -89,6 +90,21 @@ export function createPerspectiveOrbitViewport({
   canvasHost.appendChild(renderer.domElement);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  // OrbitControls exchanges rotate and pan at pointerdown when a modifier is held.
+  // Compensate before it chooses a gesture, without changing the keyboard event.
+  const buttons = controls.mouseButtons;
+  const onPress = event => {
+    if (event.pointerType === "touch") return;
+    const swap = event.shiftKey || event.ctrlKey || event.metaKey;
+    buttons.LEFT = swap ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    buttons.RIGHT = swap ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+  };
+  renderer.domElement.addEventListener("pointerdown", onPress, true);
+  const dispose = controls.dispose.bind(controls);
+  controls.dispose = () => {
+    renderer.domElement.removeEventListener("pointerdown", onPress, true);
+    dispose();
+  };
   controls.target.set(
     resolvedCameraLookAt.x,
     resolvedCameraLookAt.y,
