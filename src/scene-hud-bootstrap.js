@@ -268,6 +268,9 @@ export function createSceneHudBootstrap({
       rotateRoll: look.rotateRoll,
       applyLook: look.applyLook,
     },
+    // Flight rigs use the viewer's local axes for both rotation and panning.
+    spatialFlight: rigOptions?.pitchMode === "flight",
+    rightDragPan: rigOptions?.pitchMode === "flight",
     // Desktop contract for this repo: LMB drag looks around unless pointer is over HUD UI.
     // (Graph scenes also expect this; they add click fallback to preserve selection.)
     mouseLookButton:

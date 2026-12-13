@@ -145,6 +145,13 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Documentation
 
+For free spatial navigation use `rigOptions: { pitchMode: "flight" }` in
+`createSceneHudBootstrap` and pass its navigation to `renderHudFrame`.
+Left drag looks continuously using pointer lock where available. Release to
+restore the pointer. Right drag pans in the view plane. WASD moves relative
+to the view, Q/E turns, R/F pitches, T/G rises or descends along local up,
+and Shift accelerates. Keep HUD gestures separate from scene drags.
+
 - [Quick start](docs/quick-start.md)
 - [Runtime API](src/README.md)
 - [Runtime contracts](docs/runtime-contracts.md)
