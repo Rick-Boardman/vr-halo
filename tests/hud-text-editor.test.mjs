@@ -63,7 +63,9 @@ function harness() {
       objects: { windows: { chat: {} } },
     },
     bringToFront() {},
-    setWindowLines() {},
+    setWindowLines(_key, _entries, options) {
+      hudSystem.lastFooter = options?.footerEntries ?? null;
+    },
     setWindowTextCaret() {},
     setWindowTextSelection() {},
     setWindowScrollTop(_key, top) {
@@ -217,6 +219,86 @@ test("typing replaces a dragged selection and leaves the new character", () => {
     env.dragLine();
     key("Z");
     assert.equal(editor.getText(), "Z");
+  } finally {
+    editor.dispose();
+  }
+});
+
+class FakeRecognition {
+  static last = null;
+  constructor() {
+    FakeRecognition.last = this;
+    this.started = 0;
+    this.stopped = 0;
+  }
+  start() { this.started += 1; }
+  stop() { this.stopped += 1; }
+  abort() {}
+  say(transcript, isFinal = true) {
+    this.onresult?.({ resultIndex: 0, results: [{ transcript, isFinal }] });
+  }
+}
+
+test("an editable field gets a Mic in its footer that appends speech and never submits", () => {
+  const env = harness();
+  let submitted = 0;
+  const editor = createHudTextEditor({
+    renderer: env.renderer,
+    hudSystem: env.hudSystem,
+    windowKey: "chat",
+    initialText: "Ship it",
+    footerEntries: [{ text: "", actionButtonText: "OK", actionButtonOnClick() {} }],
+    onSubmit: () => { submitted += 1; },
+    submitOnEnter: true,
+    speechRecognition: FakeRecognition,
+  });
+  try {
+    const [mic, ok] = env.hudSystem.lastFooter;
+    assert.equal(mic.actionButtonText, "Mic");
+    assert.equal(ok.actionButtonText, "OK");
+    mic.actionButtonOnClick();
+    assert.equal(FakeRecognition.last.started, 1);
+    assert.equal(env.hudSystem.lastFooter[0].actionButtonText, "Stop");
+    FakeRecognition.last.say("today");
+    assert.equal(editor.getText(), "Ship it today");
+    assert.equal(submitted, 0);
+    editor.focus();
+    key("Enter");
+    assert.equal(submitted, 1);
+    assert.equal(FakeRecognition.last.stopped, 1, "submitting ends dictation");
+    assert.equal(env.hudSystem.lastFooter[0].actionButtonText, "Mic");
+  } finally {
+    editor.dispose();
+  }
+});
+
+test("no Mic where speech recognition is missing or the field is read-only", () => {
+  for (const options of [{ speechRecognition: null }, { speechRecognition: FakeRecognition, readOnly: true }, { speechRecognition: FakeRecognition, dictation: false }]) {
+    const env = harness();
+    const editor = createHudTextEditor({ renderer: env.renderer, hudSystem: env.hudSystem, windowKey: "chat", ...options });
+    try {
+      assert.deepEqual(env.hudSystem.lastFooter, []);
+    } finally {
+      editor.dispose();
+    }
+  }
+});
+
+test("a docked field shares its footer row with the Mic and fills the rest", () => {
+  const env = harness();
+  const editor = createHudTextEditor({
+    renderer: env.renderer,
+    hudSystem: env.hudSystem,
+    windowKey: "chat",
+    surface: "footer",
+    placeholder: "Say something",
+    speechRecognition: FakeRecognition,
+  });
+  try {
+    const [field, mic] = editor.footerEntries();
+    assert.equal(mic.actionButtonText, "Mic");
+    assert.equal(field.actionButtonText, "Say something");
+    assert.equal(field.actionButtonFill, true);
   } finally {
     editor.dispose();
   }

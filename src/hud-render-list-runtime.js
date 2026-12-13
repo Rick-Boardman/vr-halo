@@ -806,6 +806,16 @@ export function createHudRenderListRuntime({
           const preferred = Number.isFinite(button.widthPx) ? Number(button.widthPx) : 72;
           return Math.max(56, Math.min(Math.max(56, effectiveCw - 2), preferred));
         });
+        // A fill button (a docked text field) takes the width its row partners leave, so a button beside it stays inside the window.
+        const fillCount = footerActions.filter((button) => button.fill).length;
+        if (fillCount > 0) {
+          const fixed = footerActions.reduce((sum, button, index) => sum + (button.fill ? 0 : widths[index]), 0)
+            + Math.max(0, footerActions.length - 1) * HUD_FOOTER_ACTION_GAP_PX;
+          const share = Math.max(56, Math.floor((effectiveCw - 2 - fixed) / fillCount));
+          footerActions.forEach((button, index) => {
+            if (button.fill) widths[index] = share;
+          });
+        }
         const totalButtonWidth = widths.reduce((sum, width) => sum + width, 0)
           + Math.max(0, footerActions.length - 1) * HUD_FOOTER_ACTION_GAP_PX;
         const startX = cx + Math.max(0, effectiveCw - totalButtonWidth - HUD_FOOTER_ACTION_SIDE_INSET_PX);
@@ -1555,6 +1565,7 @@ function normalizeFooterActions(entries, appearance) {
         textInsetPx: Number.isFinite(entry.actionButtonTextInsetPx) ? Number(entry.actionButtonTextInsetPx) : null,
         heightPx: Number.isFinite(entry.actionButtonHeightPx) ? Number(entry.actionButtonHeightPx) : null,
         sourceText: typeof entry.actionButtonSourceText === "string" ? entry.actionButtonSourceText : null,
+        fill: entry.actionButtonFill === true,
       };
     })
     .filter(Boolean);
