@@ -56,6 +56,7 @@ export function createDesktopNavigationControls({
   getQuaternion,
   isEnabled,
   isTyping,
+  rightDragPan = false,
   mouseLookButton = DESKTOP_NAVIGATION_DEFAULTS.mouseLookButton,
   mouseLookSensitivity = DESKTOP_NAVIGATION_DEFAULTS.mouseLookSensitivity,
   mouseDragThresholdPx = DESKTOP_NAVIGATION_DEFAULTS.mouseDragThresholdPx,
@@ -92,6 +93,7 @@ export function createDesktopNavigationControls({
     getQuaternion,
     isEnabled,
     isTyping,
+    rightDragPan,
     mouseLookButton,
     mouseLookSensitivity,
     mouseDragThresholdPx,
@@ -131,6 +133,7 @@ class DesktopNavigationControls {
     getQuaternion,
     isEnabled,
     isTyping,
+    rightDragPan,
     mouseLookButton,
     mouseLookSensitivity,
     mouseDragThresholdPx,
@@ -177,6 +180,7 @@ class DesktopNavigationControls {
     this._getQuaternion = getQuaternion
     this._isEnabled = typeof isEnabled === "function" ? isEnabled : () => true
     this._isTyping = typeof isTyping === "function" ? isTyping : () => false
+    this._rightDragPan = rightDragPan && mouseLookButton !== 2
     this._mouseLookButton = mouseLookButton
     this._mouseLookSensitivity = mouseLookSensitivity
     this._mouseDragThresholdPx = mouseDragThresholdPx
@@ -505,7 +509,8 @@ class DesktopNavigationControls {
 
   _onPointerDown(event) {
     if (this.renderer.xr.isPresenting) return
-    if (event.button !== this._mouseLookButton) return
+    const pan = this._rightDragPan && event.button === 2
+    if (!pan && event.button !== this._mouseLookButton) return
     if (!this._isEnabled()) return
     if (this._isTyping()) return
     if (this._isClientPointOverUi(event.clientX, event.clientY)) return
@@ -534,6 +539,7 @@ class DesktopNavigationControls {
     // Ignore additional pointers while one is already tracked for look-drag.
     if (this._activePointerId != null) return
 
+    this._panning = pan
     this._dragActive = true
     this._dragMoved = false
     this._downX = event.clientX
@@ -598,6 +604,14 @@ class DesktopNavigationControls {
 
     if (!this._dragMoved) return
 
+    if (this._panning) {
+      const scale = Math.max(1, Math.abs(this.player.position.y)) * 2 / Math.max(1, this.renderer.domElement.clientHeight)
+      const yaw = this._getYaw()
+      this.player.position.x -= scale * (dx * Math.cos(yaw) + dy * Math.sin(yaw))
+      this.player.position.z += scale * (dx * Math.sin(yaw) - dy * Math.cos(yaw))
+      return
+    }
+
     // Mouse-look convention: drag right → look right (scene moves left).
     // Touch convention: drag right → scene follows finger (scene moves right).
     // Flip the sign for touch so the scene tracks the finger direction.
@@ -627,7 +641,7 @@ class DesktopNavigationControls {
       }
     }
 
-    if (event.button !== this._mouseLookButton) return
+    if (event.type !== "pointercancel" && event.button !== (this._panning ? 2 : this._mouseLookButton)) return
     if (this._activePointerId != null && event.pointerId !== this._activePointerId) return
     this._dragActive = false
     this._dragMoved = false
@@ -675,7 +689,7 @@ class DesktopNavigationControls {
   }
 
   _onContextMenu(event) {
-    if (this._mouseLookButton === 2) {
+    if (this._rightDragPan || this._mouseLookButton === 2) {
       try {
         event.preventDefault()
       } catch {
