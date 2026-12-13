@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { bindFeedbackXR } from "./ui/feedback.js";
 // Shared scene rig helper.
 //
 // Goals:
@@ -212,6 +213,7 @@ export function createSceneRig({
 
   applyLook();
 
+  bindFeedbackXR(THREE, renderer, scene, cam);
   return {
     camera: cam,
     desktopStartPos: startPos,

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { bindFeedbackXR } from "./ui/feedback.js";
 // Minimal HUD library extracted from the canonical integration harness.
 // Design goals: WebGL-native UI (no DOM), stable VR ray->UV picking, desktop mouse support.
 
@@ -1509,5 +1510,6 @@ export function createHudSystem(
     }
   }
 
+  bindFeedbackXR(THREE, renderer, scene, camera);
   return _api;
 }
