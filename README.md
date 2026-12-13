@@ -150,3 +150,5 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 - [Third-party components and asset provenance](THIRD_PARTY.md)
 - [Public release audit](docs/release-audit.md)
 - [LICENSE](LICENSE) and [NOTICE](NOTICE)
+
+Set `navigationOptions.rightDragPan` to `true` for right-button ground-plane panning at the current facing and height. Drag-to-look keeps its existing button and takes priority if already assigned to the right button. HUD presses and headset input stay separate.

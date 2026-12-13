@@ -122,6 +122,7 @@ export function createSceneNavigation({
   isTyping,
   // Desktop mouse look
   // Default to RMB drag so LMB is reserved for HUD interaction.
+  rightDragPan = false,
   mouseLookButton = DESKTOP_NAVIGATION_DEFAULTS.mouseLookButton,
   mouseLookSensitivity = DESKTOP_NAVIGATION_DEFAULTS.mouseLookSensitivity,
   mouseDragThresholdPx = DESKTOP_NAVIGATION_DEFAULTS.mouseDragThresholdPx,
@@ -302,6 +303,7 @@ export function createSceneNavigation({
     getQuaternion,
     isEnabled: _isEnabled,
     isTyping: _isTyping,
+    rightDragPan,
     mouseLookButton,
     mouseLookSensitivity,
     mouseDragThresholdPx,
