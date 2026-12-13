@@ -32,6 +32,29 @@ test("a fit follows the pane when it changes shape", () => {
   assert.ok(halfWidth >= 55 - 1e-6, "the whole width is in view");
 });
 
+test("left orbit holds the same pivot and W follows a quarter turn", async () => {
+  const { createKeyboardTravel } = await import("../src/input/travel.js");
+  const events = {};
+  const host = { addEventListener(k, fn) { events[k] = fn; }, removeEventListener() {} };
+  const camera = new THREE.PerspectiveCamera();
+  const player = new THREE.Group();
+  player.add(camera);
+  camera.rotation.order = "YXZ";
+  const look = {setYaw(y){camera.rotation.y=y;},setPitch(x){camera.rotation.x=x;},applyLook(){}};
+  const controls = createFlatSceneViewportControls({ THREE, renderer:{domElement:host,xr:{}},
+    camera, rig:{player}, look, orbitButton:0 });
+  controls.setViewAngles(Math.PI/2,-1);
+  const target = controls.cloneTarget();
+  const forward = camera.getWorldDirection(new THREE.Vector3());
+  assert.ok(player.position.clone().addScaledVector(forward,controls.getDistance()).distanceTo(target)<1e-6);
+  const travel = createKeyboardTravel({host});
+  events.keydown({code:"KeyW", preventDefault(){}});
+  travel.pan(camera,target,3,false);
+  assert.ok(Math.abs(target.x+3)<1e-6 && Math.abs(target.z)<1e-6);
+  travel.dispose();
+  controls.dispose();
+});
+
 test("once the view is moved it stays where it was put", () => {
   const v = view(1600, 800);
   v.controls.fitBounds(wide);

@@ -33,6 +33,7 @@ const DEFAULT_FLAT_PLANE = "xz";
  * @param {number} [options.panFactor=0.016] Screen-pixel-to-world pan scale factor, multiplied by current distance.
  * @param {number} [options.wheelZoomFactor=0.0012] Mouse-wheel zoom scalar.
  * @param {number} [options.dragZoomFactor=0.0036] Middle-button drag zoom scalar, expressed as an exponential per-pixel factor.
+ * @param {number} [options.orbitButton=-1] Enable drag orbit on an XZ board with 0 for the left button.
  * @param {number} [options.panButton=2] Mouse button index that activates drag-to-pan (0=left, 1=middle, 2=right).
  * @param {number} [options.zoomDragButton=1] Mouse button index that activates drag-to-zoom; set to a negative value to disable.
  * @param {() => void} [options.onInteraction] Optional callback invoked after user pan/zoom input mutates the viewport.
@@ -58,6 +59,7 @@ export function createFlatSceneViewportControls({
   panFactor = DEFAULT_PAN_FACTOR,
   wheelZoomFactor = DEFAULT_WHEEL_ZOOM_FACTOR,
   dragZoomFactor = DEFAULT_DRAG_ZOOM_FACTOR,
+  orbitButton = -1,
   panButton = 2,
   zoomDragButton = 1,
   onInteraction = null,
@@ -145,7 +147,7 @@ export function createFlatSceneViewportControls({
   function applyCameraTransform() {
     const cosPitch = Math.cos(currentPitch);
     rig.player.position.set(
-      target.x - Math.sin(currentYaw) * cosPitch * currentDistance,
+      target.x + Math.sin(currentYaw) * cosPitch * currentDistance,
       target.y + Math.sin(-currentPitch) * currentDistance,
       target.z + Math.cos(currentYaw) * cosPitch * currentDistance,
     );
@@ -255,11 +257,12 @@ export function createFlatSceneViewportControls({
       return;
     }
 
-    if (event.button !== panButton && event.button !== zoomDragButton) return;
+    const orbit = !lockViewAngles && orbitButton >= 0 && event.button === orbitButton;
+    if (!orbit && event.button !== panButton && event.button !== zoomDragButton) return;
     if (isInputBlocked(event)) return;
 
     activePointerId = event.pointerId;
-    activePointerMode = event.button === zoomDragButton ? "zoom" : "pan";
+    activePointerMode = orbit ? "orbit" : event.button === zoomDragButton ? "zoom" : "pan";
     lastPointerPoint = { x: event.clientX, y: event.clientY };
     try {
       dom.setPointerCapture(event.pointerId);
@@ -318,6 +321,14 @@ export function createFlatSceneViewportControls({
     if (activePointerId == null || event.pointerId !== activePointerId) return;
     const dx = event.clientX - lastPointerPoint.x;
     const dy = event.clientY - lastPointerPoint.y;
+    if (activePointerMode === "orbit") {
+      if (!lastPointerPoint.started && Math.hypot(dx, dy) < 5) return;
+      lastPointerPoint = { x: event.clientX, y: event.clientY, started: true };
+      setViewAngles(currentYaw - dx * .006, Math.min(-.42, Math.max(-1.55, currentPitch + dy * .005)));
+      notifyInteraction();
+      event.preventDefault();
+      return;
+    }
     lastPointerPoint = { x: event.clientX, y: event.clientY };
 
     if (activePointerMode === "zoom") {
