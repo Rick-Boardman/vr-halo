@@ -3,8 +3,71 @@ import {createFieldDictation,speechRecognitionConstructor} from "./dictation.js"
 import {drawKeyboard} from "./keyboard.js";
 // One drawing and hit list for desktop, touch, and the immersive controller ray.
 const kinds = ["Suggestion", "Problem", "Praise"];
-let immersive, active;
+let immersive, active, configured = {};
 export function feedbackIsOpen() { return Boolean(active); }
+
+/** The endpoint a site gets when it names none: a Magna CMS site's contact submissions, same origin. */
+export const DEFAULT_FEEDBACK_ENDPOINT = "/api/contact/submissions";
+
+/**
+ * Where feedback goes, for any site. Every option is optional:
+ * - app: the name shown on the form and in the topic ("<app> / <kind>").
+ * - endpoint: the URL the form posts its JSON to, same origin or not (DEFAULT_FEEDBACK_ENDPOINT by default).
+ * - headers: fixed request headers, such as a tenant or origin header. Never a credential: they are readable in the page.
+ * - site: the Magna CMS site slug, sent as `x-magna-site` when headers do not say otherwise.
+ * - credentials: fetch's credentials mode (default "same-origin"; "include" for a cookie session on another origin).
+ * - receipt(result): reads the reference from the response's JSON (default: submissionId, else id).
+ * - submit(payload, {signal}): sends the feedback itself and resolves to its reference, in place of the POST.
+ * configureFeedback merges into the page's configuration; openFeedback's own options win over both.
+ */
+export function configureFeedback(options = {}) {
+  configured = { ...configured, ...options };
+  return { ...configured };
+}
+
+/** The page's feedback settings from body attributes: data-feedback-app, -site, -endpoint, -headers (JSON), -credentials. */
+export function feedbackSettingsFromPage(body = globalThis.document?.body) {
+  const data = body?.dataset ?? {};
+  const settings = {};
+  if (data.feedbackApp) settings.app = data.feedbackApp;
+  if (data.feedbackSite) settings.site = data.feedbackSite;
+  if (data.feedbackEndpoint) settings.endpoint = data.feedbackEndpoint;
+  if (data.feedbackCredentials) settings.credentials = data.feedbackCredentials;
+  if (data.feedbackHeaders) {
+    const headers = JSON.parse(data.feedbackHeaders);
+    if (!headers || typeof headers !== "object" || Array.isArray(headers)) throw Error("data-feedback-headers must be a JSON object.");
+    settings.headers = headers;
+  }
+  return settings;
+}
+
+/** The settings openFeedback uses: the page's attributes, then configureFeedback, then the call's own options. */
+export function feedbackSettings(options = {}, body) {
+  const settings = { ...feedbackSettingsFromPage(body), ...configured, ...options };
+  const headers = { "content-type": "application/json", ...(settings.headers ?? {}) };
+  if (settings.site && !Object.keys(headers).some(name => name.toLowerCase() === "x-magna-site")) headers["x-magna-site"] = settings.site;
+  return {
+    app: settings.app || "Feedback",
+    endpoint: settings.endpoint || DEFAULT_FEEDBACK_ENDPOINT,
+    headers,
+    credentials: settings.credentials || "same-origin",
+    receipt: settings.receipt || (result => result?.submissionId ?? result?.id),
+    submit: settings.submit,
+  };
+}
+
+/** Sends one feedback payload with the settings and resolves to its reference; a missing reference is an error. */
+export async function sendFeedback(settings, payload, signal) {
+  let reference;
+  if (settings.submit) reference = await settings.submit(payload, { signal });
+  else {
+    const response = await fetch(settings.endpoint, { method:"POST", headers:settings.headers, credentials:settings.credentials, body:JSON.stringify(payload), signal });
+    if (!response.ok) throw Error("HTTP " + response.status);
+    reference = settings.receipt(await response.json());
+  }
+  if (reference === undefined || reference === null || reference === "") throw Error("Missing receipt");
+  return String(reference);
+}
 
 export function feedbackPayload(app, kind, [name, email, message], consent) {
   if (!name.trim()) throw Error("Enter your name.");
@@ -25,9 +88,7 @@ export function bindFeedbackXR(T, renderer, scene, camera) {
     let last = -Infinity;
     immersive = { T, renderer, scene, camera, session };
     session.addEventListener("squeezestart", event => {
-      if (event.timeStamp - last < 420 && !active && document.body.dataset.feedbackApp) {
-        openFeedback(document.body.dataset.feedbackApp, document.body.dataset.feedbackSite);
-      }
+      if (event.timeStamp - last < 420 && !active && (document.body.dataset.feedbackApp || configured.app)) openFeedback();
       last = event.timeStamp;
     });
     session.addEventListener("end", () => {
@@ -86,9 +147,15 @@ function mountXR(canvas, hit, context, signal) {
   return () => { map.needsUpdate = true; };
 }
 
-/** Open in place. The site is the tenant slug, never a credential. */
-export function openFeedback(app, site, endpoint = "/api/contact/submissions") {
+/**
+ * Open in place. openFeedback(options) takes configureFeedback's options for this form; openFeedback(app, site, endpoint)
+ * is the earlier form, where the site is a Magna CMS tenant slug, never a credential.
+ */
+export function openFeedback(appOrOptions, site, endpoint) {
   if (active) return;
+  const settings = feedbackSettings(typeof appOrOptions === "object" && appOrOptions !== null ? appOrOptions
+    : { ...(appOrOptions ? { app:appOrOptions } : {}), ...(site ? { site } : {}), ...(endpoint ? { endpoint } : {}) });
+  const app = settings.app;
   const controller = new AbortController(), {signal} = controller;
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
   const dialog = document.createElement("dialog");
@@ -131,12 +198,7 @@ export function openFeedback(app, site, endpoint = "/api/contact/submissions") {
     busy=true;
     notice="Sending…";
     try {
-      const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json","x-magna-site":site},
-        body:JSON.stringify(data),signal});
-      if (!response.ok) throw Error("HTTP "+response.status);
-      const result=await response.json();
-      if (!result.submissionId) throw Error("Missing receipt");
-      receipt=result.submissionId;
+      receipt=await sendFeedback(settings,data,signal);
     } catch(error) {
       if (!signal.aborted) { console.error("[halo-feedback]",error.message); notice="No receipt. Check your connection before resending."; }
     } finally { busy=false; if (!signal.aborted) draw(); }

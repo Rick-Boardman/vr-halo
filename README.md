@@ -2,7 +2,19 @@
 
 For held map movement, `createKeyboardTravel` in `@rb/halo/src/input/travel.js` reads normalized WASD, doubles speed with either Shift and clears on blur. Call `read()` for chart axes, `pan(camera,target,distance)` for ground movement and `dispose()` on teardown. `travelPace(keys)` reads the same modifier for custom movement. Free-flight rigs retain their configured fast multiplier.
 
-`openFeedback(app, site, endpoint)` from `@rb/halo/src/ui/feedback.js` opens a canvas form with a tap keyboard and a receipt. The default same-origin endpoint is `/api/contact/submissions`. Set `data-feedback-app` and `data-feedback-site` on the body to enable double grip in XR with the scene rig, HUD or orbit viewport. Custom scenes can call `bindFeedbackXR(THREE, renderer, scene, camera)` during setup. The site slug selects the inbox. Only Send submits the name, email, topic, message and consent.
+`openFeedback(options)` from `@rb/halo/src/ui/feedback.js` opens a canvas form with a tap keyboard, dictation and a receipt. Any site chooses where its feedback goes, with `configureFeedback(options)` in code or attributes on the body:
+
+| Option | Body attribute | Default |
+| --- | --- | --- |
+| `app`, the name on the form and in the topic | `data-feedback-app` | `Feedback` |
+| `endpoint`, the URL the JSON is posted to (any origin) | `data-feedback-endpoint` | `/api/contact/submissions`, a Magna CMS site's contact inbox |
+| `headers`, fixed request headers (never a credential) | `data-feedback-headers` (JSON object) | none |
+| `site`, a Magna CMS tenant slug sent as `x-magna-site` | `data-feedback-site` | none |
+| `credentials`, fetch's mode | `data-feedback-credentials` | `same-origin` |
+| `receipt(result)`, the reference in the response | | `submissionId`, else `id` |
+| `submit(payload, {signal})`, sends it itself and resolves to the reference | | a POST |
+
+Options passed to `openFeedback` win over `configureFeedback`, which wins over the attributes. `openFeedback(app, site, endpoint)` still works. A page whose body names an app (attribute or `configureFeedback`) opens the form on a double grip in XR with the scene rig, HUD or orbit viewport. Custom scenes can call `bindFeedbackXR(THREE, renderer, scene, camera)` during setup. Only Send submits the name, email, topic (`<app> / <kind>`), message and consent; a response without a reference is reported as a failure.
 
 ![Halo: a shared foundation for immersive interfaces](docs/assets/Halo_Hero.png)
 
