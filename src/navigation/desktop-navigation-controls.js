@@ -56,6 +56,7 @@ export function createDesktopNavigationControls({
   getQuaternion,
   isEnabled,
   isTyping,
+  spatialFlight = false,
   rightDragPan = false,
   mouseLookButton = DESKTOP_NAVIGATION_DEFAULTS.mouseLookButton,
   mouseLookSensitivity = DESKTOP_NAVIGATION_DEFAULTS.mouseLookSensitivity,
@@ -93,6 +94,7 @@ export function createDesktopNavigationControls({
     getQuaternion,
     isEnabled,
     isTyping,
+    spatialFlight,
     rightDragPan,
     mouseLookButton,
     mouseLookSensitivity,
@@ -133,6 +135,7 @@ class DesktopNavigationControls {
     getQuaternion,
     isEnabled,
     isTyping,
+    spatialFlight,
     rightDragPan,
     mouseLookButton,
     mouseLookSensitivity,
@@ -169,6 +172,7 @@ class DesktopNavigationControls {
     this.hudSystem = hudSystem ?? null
     this.player = player
     this.keysDown = new Set()
+    this._flight = spatialFlight
 
     this._getYaw = getYaw
     this._getPitch = getPitch
@@ -230,6 +234,10 @@ class DesktopNavigationControls {
 
     this._domListeners.listen(window, "keydown", "_onKeyDown")
     this._domListeners.listen(window, "keyup", "_onKeyUp")
+    if (this._flight) {
+      this._domListeners.listen(window, "blur", "_cancelFlight")
+      this._domListeners.listen(document, "pointerlockchange", "_lockChanged")
+    }
     this._domListeners.listen(this.renderer.domElement, "pointerdown", "_onPointerDown", {
       passive: false,
     })
@@ -391,7 +399,23 @@ class DesktopNavigationControls {
     }
   }
 
+  _cancelFlight() {
+    this.keysDown.clear()
+    if (this._dragActive) this._onPointerUpOrCancel({type:"pointercancel", pointerId:this._activePointerId})
+  }
+
+  _lockChanged() {
+    if (document.pointerLockElement === this.renderer.domElement) {
+      if (!this._dragActive || this._panning) document.exitPointerLock()
+      else this._locked = true
+    } else if (this._locked) {
+      this._locked = false
+      this._cancelFlight()
+    }
+  }
+
   dispose() {
+    if (this._flight) this._cancelFlight()
     this._domListeners.clear()
   }
 
@@ -589,8 +613,8 @@ class DesktopNavigationControls {
     if (this._activePointerId != null && event.pointerId !== this._activePointerId) return
     if (!this._isEnabled()) return
 
-    const dx = event.clientX - this._lastX
-    const dy = event.clientY - this._lastY
+    const dx = this._locked ? event.movementX : event.clientX - this._lastX
+    const dy = this._locked ? event.movementY : event.clientY - this._lastY
     this._lastX = event.clientX
     this._lastY = event.clientY
 
@@ -599,6 +623,11 @@ class DesktopNavigationControls {
       const moveDy = event.clientY - this._downY
       if (Math.hypot(moveDx, moveDy) >= this._mouseDragThresholdPx) {
         this._dragMoved = true
+        // Wait for an actual look drag so clicks and HUD selections stay absolute.
+        if (this._flight && !this._panning && event.pointerType === "mouse") {
+          this.renderer.domElement.requestPointerLock?.()?.catch(err =>
+            console.warn("[halo] continuous mouse look unavailable", err.name))
+        }
       }
     }
 
@@ -606,6 +635,12 @@ class DesktopNavigationControls {
 
     if (this._panning) {
       const scale = Math.max(1, Math.abs(this.player.position.y)) * 2 / Math.max(1, this.renderer.domElement.clientHeight)
+      if (this._flight) {
+        this._computeWalkBasis()
+        this.player.position.addScaledVector(this._walkRight, -dx * scale)
+        this.player.position.addScaledVector(this._walkUp, dy * scale)
+        return
+      }
       const yaw = this._getYaw()
       this.player.position.x -= scale * (dx * Math.cos(yaw) + dy * Math.sin(yaw))
       this.player.position.z += scale * (dx * Math.sin(yaw) - dy * Math.cos(yaw))
@@ -643,6 +678,10 @@ class DesktopNavigationControls {
 
     if (event.type !== "pointercancel" && event.button !== (this._panning ? 2 : this._mouseLookButton)) return
     if (this._activePointerId != null && event.pointerId !== this._activePointerId) return
+    if (this._locked) {
+      this._locked = false
+      document.exitPointerLock()
+    }
     this._dragActive = false
     this._dragMoved = false
     this._activePointerId = null
