@@ -62,9 +62,10 @@ export function createFlatSceneViewportControls({
   wheelZoomFactor = DEFAULT_WHEEL_ZOOM_FACTOR,
   dragZoomFactor = DEFAULT_DRAG_ZOOM_FACTOR,
   onBoardTurn = null,
-  orbitButton = -1,
+  board = false,
+  orbitButton = board ? 0 : -1,
   panButton = 2,
-  zoomDragButton = 1,
+  zoomDragButton = board ? -1 : 1,
   onInteraction = null,
 } = {}) {
   if (!THREE) throw new Error("createFlatSceneViewportControls: THREE is required");
@@ -143,10 +144,24 @@ export function createFlatSceneViewportControls({
   }
 
   // Editors route keydown after their text fields have first refusal.
-  const travel = onBoardTurn ? createKeyboardTravel({manualPress:true,
-    enabled:()=>!renderer.xr?.isPresenting && !isBlocked?.()}) : null;
-  function updateTravel(dt) {
+  const travel = onBoardTurn || board ? createKeyboardTravel({manualPress:!!onBoardTurn,
+    arrows:!!board?.arrows,rotation:!!board&&!lockViewAngles,
+    enabled:()=>!renderer.xr?.isPresenting && !isBlocked?.() && !globalThis.document?.querySelector?.("dialog[open]")}) : null;
+  function updateTravel(dt,panX=0,panY=0) {
     if(!travel)return;
+    if(board){
+      const {turn,tilt}=travel.rotation();
+      const {x,y}=travel.read();
+      if(!(x||y||turn||tilt||panX||panY))return;
+      const step=Math.min(dt,.06);
+      if(turn||tilt)setViewAngles(currentYaw+turn*step*1.6,Math.min(-.42,Math.max(-1.55,currentPitch+tilt*step*1.2)));
+      const speed=currentDistance*.65*step;
+      target.addScaledVector(getFlatRightVector(),(x+panX)*speed);
+      target.addScaledVector(getFlatForwardVector(),(y+panY)*speed);
+      applyCameraTransform();
+      notifyInteraction();
+      return;
+    }
     const {x,y}=travel.read();
     if(!x && !y)return;
     const step=currentDistance*.7*Math.min(dt,.06);
@@ -205,7 +220,10 @@ export function createFlatSceneViewportControls({
     const worldDx = (Number(dx) / viewWidthPx) * viewWidthWorld;
     const worldDy = (Number(dy) / viewHeightPx) * viewHeightWorld;
 
-    if (camera?.getWorldQuaternion) {
+    if(board){
+      panScratch.copy(getFlatRightVector()).multiplyScalar(-worldDx);
+      panScratch.addScaledVector(getFlatForwardVector(),worldDy/Math.max(.1,-Math.sin(currentPitch)));
+    } else if (camera?.getWorldQuaternion) {
       panScratch.copy(getScreenRightVector()).multiplyScalar(-worldDx);
       panScratch.addScaledVector(getScreenUpVector(), worldDy);
     } else {
@@ -243,6 +261,16 @@ export function createFlatSceneViewportControls({
     const shiftUp = (offsetY / viewHeightPx) * (beforeHeightWorld - afterHeightWorld);
     if (Math.abs(shiftRight) <= 1e-6 && Math.abs(shiftUp) <= 1e-6) return;
 
+    if(board){
+      // Intersect the cursor ray with the board plane, keeping its height fixed.
+      const depth=-Math.sin(currentPitch);
+      const denominator=depth+(offsetY/viewHeightPx)*2*Math.tan(vFov*.5)*Math.cos(currentPitch);
+      if(denominator>.05){
+        target.addScaledVector(getFlatRightVector(),shiftRight*depth/denominator);
+        target.addScaledVector(getFlatForwardVector(),-shiftUp/denominator);
+      }
+      return;
+    }
     target.addScaledVector(getScreenRightVector(), shiftRight);
     target.addScaledVector(getScreenUpVector(), -shiftUp);
   }
@@ -266,6 +294,7 @@ export function createFlatSceneViewportControls({
     if (renderer.xr?.isPresenting) return;
 
     if (event.pointerType === "touch") {
+      if(board && isInputBlocked(event))return;
       touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (touchPoints.size === 2) {
         singleTouchPan = null;
@@ -316,6 +345,7 @@ export function createFlatSceneViewportControls({
         currentDistance = clampDistance(pinchState.startZoom / scale, minDistance, maxDistance);
 
         const nextCenter = { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
+        if(board)anchorZoomToClientPoint(previousDistance,currentDistance,nextCenter.x,nextCenter.y);
         const panDx = nextCenter.x - pinchState.startCenter.x;
         const panDy = nextCenter.y - pinchState.startCenter.y;
         panByScreenDelta(panDx, panDy);
@@ -416,7 +446,7 @@ export function createFlatSceneViewportControls({
     if (renderer.xr?.isPresenting) return;
     if (isInputBlocked(event)) return;
     setDistance(
-      currentDistance * (1 + event.deltaY * wheelZoomFactor),
+      currentDistance * (board ? Math.exp(event.deltaY*(event.deltaMode===1?16:1)*wheelZoomFactor) : 1 + event.deltaY * wheelZoomFactor),
       {
         clientX: Number(event.clientX),
         clientY: Number(event.clientY),

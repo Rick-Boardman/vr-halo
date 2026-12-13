@@ -145,6 +145,22 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Documentation
 
+### Ground and board navigation
+
+Use `src/navigation/surface-navigation.js` for the following controls.
+
+- `createGroundNavigation` reads a held-key record or set and optional XR sources.
+  Apply the returned XZ displacement after checking collisions. Set `workKey` to reserve F and use arrow keys for pitch.
+- `bindSurfaceDrag` separates primary drag, secondary pan and taps. Dispose the returned binding when leaving the scene.
+- `createProjectedBoard` owns canvas map offsets, tilt, rotation and zoom.
+- `createFollowNavigation` and `panFollowTarget` move a vehicle camera relative to its boom.
+
+For Three.js boards enable `board: true` in `createFlatSceneViewportControls`
+or `createPerspectiveOrbitViewport` and call `updateTravel(dt)` in seconds.
+The flat viewport also accepts analog pan axes after dt. Both support WASD,
+Shift, Q/E turn and R/F tilt. The orbit viewport accepts `board: {speed}`
+in distances per second. Dispose the viewport or orbit controls on teardown.
+
 For free spatial navigation use `rigOptions: { pitchMode: "flight" }` in
 `createSceneHudBootstrap` and pass its navigation to `renderHudFrame`.
 Left drag looks continuously using pointer lock where available. Release to
