@@ -1,5 +1,7 @@
 # Halo
 
+`openFeedback(app, site, endpoint)` from `@rb/halo/src/ui/feedback.js` opens a canvas form with a tap keyboard and a receipt. The default same-origin endpoint is `/api/contact/submissions`. Set `data-feedback-app` and `data-feedback-site` on the body to enable double grip in XR with the scene rig, HUD or orbit viewport. Custom scenes can call `bindFeedbackXR(THREE, renderer, scene, camera)` during setup. The site slug selects the inbox. Only Send submits the name, email, topic, message and consent.
+
 ![Halo: a shared foundation for immersive interfaces](docs/assets/Halo_Hero.png)
 
 Halo is a browser-native Three.js runtime for 3D scenes and WebXR experiences.

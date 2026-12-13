@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { bindFeedbackXR } from "./feedback.js";
 const DEFAULT_CAMERA_LOOK_AT = Object.freeze({ x: 0, y: 0, z: 0 });
 const DEFAULT_CAMERA_FOV = 60;
 const DEFAULT_CAMERA_NEAR = 0.1;
@@ -95,6 +96,7 @@ export function createPerspectiveOrbitViewport({
   );
   controls.update();
 
+  bindFeedbackXR(THREE, renderer, scene, camera);
   return {
     camera,
     controls,
