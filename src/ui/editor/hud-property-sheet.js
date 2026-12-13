@@ -17,6 +17,7 @@ import {
   getHudTextLineHeightPx,
 } from "../../hud-layout-policy.js";
 import { wrapEntriesToLines } from "../../ui-text-layout.js";
+import { createFieldDictation, noteFieldEntries, speechRecognitionConstructor } from "../dictation.js";
 
 const DEFAULT_SHEET_WINDOW = {
   x: 16,
@@ -113,6 +114,7 @@ const PROPERTY_SHEET_BUTTON_ICONS = Object.freeze({
  * @param {(event: { key: string, row: object, rows: Array<object> }) => void} [options.onAction] Callback invoked after action rows fire.
  * @param {(context: { row: object, role: "editable" | "action" | "close" | "cancel" | "save" }) => unknown} [options.resolveButtonIconTexture] Optional resolver for texture-backed row and footer action buttons.
  * @param {(options: object) => { focus?: () => void, blur?: () => void, isTyping?: () => boolean, setText?: (text: string) => void, getText?: () => string, dispose?: () => void }} [options.createTextEditor] Optional editor factory override for tests or runtime wiring.
+ * @param {Function | null} [options.speechRecognition] Speech recognition constructor for voice in text rows; defaults to the browser's. Where there is none, text rows have no Mic button. Multiline rows get theirs from the shared text editor.
  * @returns {{show: () => void, hide: () => void, setTitle: (nextTitle: string) => void, setRows: (nextRows: Array<object>) => void, getRows: () => Array<object>, getRow: (rowKey: string) => object | null, getValue: (rowKey: string) => unknown, setRowValue: (rowKey: string, nextValue: unknown, options?: { silent?: boolean }) => boolean, activateRow: (rowKey: string) => boolean, finalizeActiveEditor: () => boolean, closeActiveEditor: () => void, refresh: () => void, isEditing: () => boolean, isTyping: () => boolean, dispose: () => void}} Property-sheet controller API.
  * Side effects: creates the main HUD window lazily on show() or row activation, updates and destroys HUD windows as needed, installs the shared HUD text editor when text rows are opened, and invokes row and controller callbacks when rows change.
  */
@@ -136,6 +138,7 @@ export function createHudPropertySheet(options) {
   onAction = null,
   resolveButtonIconTexture = null,
   createTextEditor = null,
+  speechRecognition = undefined,
   } = options ?? {};
   const mainWindowKey = String(windowKey ?? "").trim();
   if (!hudSystem || typeof hudSystem.createWindow !== "function" || typeof hudSystem.setWindowLines !== "function") {
@@ -151,6 +154,9 @@ export function createHudPropertySheet(options) {
   let activeEdit = null;
   let visible = false;
   let inlineTextState = null;
+  // Voice for the text row being edited inline: one dictation session, closed when that edit ends.
+  const inlineSpeechRecognition = speechRecognition === undefined ? speechRecognitionConstructor() : speechRecognition;
+  let inlineDictation = null;
   let dateChooserState = null;
   let dateChooserWindowRestoreState = null;
   let dateChooserTextures = [];
@@ -634,6 +640,32 @@ export function createHudPropertySheet(options) {
     }
   }
 
+  function ensureInlineDictation() {
+    if (inlineDictation || typeof inlineSpeechRecognition !== "function") return inlineDictation;
+    inlineDictation = createFieldDictation({
+      Recognition: inlineSpeechRecognition,
+      getText: () => String(inlineTextState?.text ?? ""),
+      setText: (text) => {
+        if (!inlineTextState) return;
+        inlineTextState.text = String(text ?? "").replace(/[\r\n]+/g, " ");
+        inlineTextState.caret = inlineTextState.text.length;
+        clearInlineTextSelection(inlineTextState);
+        const row = getRow(activeEdit?.rowKey);
+        if (row && inlineTextState.text !== String(row.value ?? "")) emitPreviewChange(row, inlineTextState.text);
+      },
+      onChange: () => {
+        if (isInlineTextEdit()) renderMainWindow();
+      },
+    });
+    return inlineDictation;
+  }
+
+  function disposeInlineDictation() {
+    const session = inlineDictation;
+    inlineDictation = null;
+    session?.dispose();
+  }
+
   function closeActiveEditor({ suppressPreviewReset = false } = {}) {
     const wasInlineEditor = isInlineTextEdit(activeEdit) || isInlineChoiceEdit(activeEdit);
     const shouldRefreshMainWindow = visible && (wasInlineEditor || isDateChooserEdit(activeEdit));
@@ -644,6 +676,7 @@ export function createHudPropertySheet(options) {
       resetActiveEditPreview();
     }
     disposeTextEditor();
+    disposeInlineDictation();
     disposeDateChooserTextures();
     activeEdit = null;
     inlineTextState = null;
@@ -1076,6 +1109,9 @@ export function createHudPropertySheet(options) {
           activeInlineChoice,
           activeDateChooser: isDateChooserEdit() && row.key === activeRowKey,
         }));
+        if (activeInlineText && row.kind === "text" && ensureInlineDictation()) {
+          entries.push(...noteFieldEntries({ dictation: inlineDictation, onToggle: () => inlineDictation?.toggle() }));
+        }
 
         if (activeInlineChoice) {
           const options = normalizeOptions(row);

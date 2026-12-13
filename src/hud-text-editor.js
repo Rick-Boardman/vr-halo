@@ -12,6 +12,7 @@
 
 import { getCaretAtPoint as _getCaretAtPoint } from "troika-three-text";
 import { copyTextToClipboard } from "./ui/clipboard.js";
+import { createFieldDictation, speechRecognitionConstructor } from "./ui/dictation.js";
 import {
   buildHudTextEditorLineEntry as buildEditorLineEntry,
   normalizeHudTextEditorDisplayMode as normalizeEditorDisplayMode,
@@ -100,6 +101,8 @@ const HUD_TEXT_EDITOR_SELECTION_OPACITY_BLURRED_DEFAULT = 0.45;
  * @param {boolean} [options.submitOnMetaEnter=false] When true, Ctrl/Cmd+Enter submits instead of inserting a newline.
  * @param {"window"|"footer"} [options.surface="window"] Where the editable text is drawn. "footer" docks a single-line field in the window footer and leaves the window's own lines alone.
  * @param {string} [options.placeholder=""] Muted text shown in a footer field while it is empty.
+ * @param {boolean} [options.dictation=true] When true and the browser has speech recognition, an editable field gets a Mic button in its footer that dictates into it (appending; it never submits). Absent where speech recognition is missing, and on read-only editors.
+ * @param {Function | null} [options.speechRecognition] Speech recognition constructor; defaults to the browser's SpeechRecognition or webkitSpeechRecognition. Tests pass a fake.
  * @returns {{focus: () => void, blur: () => void, isTyping: () => boolean, isSystemKeyboardSupported: () => boolean, setText: (text: string) => void, getText: () => string, pasteFromClipboard: () => Promise<boolean>, dispose: () => void}} Editor controller exposing focus/blur, text getters and setters, immersive system-keyboard detection, clipboard paste, typing state, and disposal hooks.
  * Side effects: validates required renderer and HUD handles, mutates HUD window text plus caret state, registers window keyboard and paste listeners and renderer-canvas pointer and mouse listeners, creates a temporary invisible DOM textarea for supported immersive system keyboards, starts and clears caret timers, reads clipboard contents when available, and invokes `onDirty` after editor state changes.
  */
@@ -125,6 +128,8 @@ export function createHudTextEditor({
   submitOnMetaEnter = false,
   surface = "window",
   placeholder = "",
+  dictation = true,
+  speechRecognition = undefined,
 } = {}) {
   if (!renderer) throw new Error("createHudTextEditor: renderer is required");
   if (!hudSystem) throw new Error("createHudTextEditor: hudSystem is required");
@@ -345,21 +350,54 @@ export function createHudTextEditor({
     return joinLines(lines);
   }
 
+  // Voice: the shared dictation session, bound to this field. Only an editable field in a browser with speech recognition has one.
+  const mic = dictation && !readOnly
+    ? createFieldDictation({
+      Recognition: speechRecognition === undefined ? speechRecognitionConstructor() : speechRecognition,
+      getText: () => joinLines(lines),
+      setText: (text) => setText(text),
+      onChange: () => {
+        render();
+        notifyDirty();
+      },
+    })
+    : null;
+
+  function micFooterEntries() {
+    const button = mic?.supported ? mic.button() : null;
+    if (!button) return [];
+    const listening = mic.snapshot().listening;
+    return [{
+      text: "",
+      actionButtonText: button.label,
+      actionButtonHoverText: mic.statusText() || button.hover,
+      actionButtonOnClick: () => {
+        mic.toggle();
+      },
+      actionButtonWidthPx: 64,
+      actionButtonTextColor: HUD_TEXT_BRIGHT_COLOR,
+      actionButtonBgColor: listening ? 0x146465 : 0x263e54,
+      actionButtonBgOpacity: 0.94,
+    }];
+  }
+
   function dockedFooterEntries() {
     if (!docked) return [];
     const draft = draftText();
     const showingPlaceholder = !draft;
+    // The field stays the first footer button (the caret is drawn on button 0); the Mic follows it, like a send button.
     return [{
       actionButtonText: showingPlaceholder ? (placeholderText || " ") : draft,
       actionButtonSourceText: draft,
       actionButtonOnClick: () => focus({ scrollCursorIntoView: false }),
       actionButtonWidthPx: 10000,
+      actionButtonFill: true,
       actionButtonTextInsetPx: 10,
       actionButtonTextColor: showingPlaceholder ? HUD_TEXT_MUTED_COLOR : HUD_TEXT_DEFAULT_COLOR,
       actionButtonBgColor: 0x12161c,
       actionButtonBgOpacity: 0.96,
       actionButtonHeightPx: 44,
-    }];
+    }, ...micFooterEntries()];
   }
 
   function renderFooterCaret() {
@@ -405,7 +443,7 @@ export function createHudTextEditor({
     // Editor should not auto-jump to end; keep manual scroll behavior.
     hudSystem.setWindowLines(key, out, {
       scrollMode: "manual",
-      footerEntries: Array.isArray(footerEntries) ? footerEntries : [],
+      footerEntries: [...micFooterEntries(), ...(Array.isArray(footerEntries) ? footerEntries : [])],
     });
 
     // Drive caret + selection via the HUD window object.
@@ -790,6 +828,8 @@ export function createHudTextEditor({
     if (wantsSubmitOnEnter) {
       e.stopImmediatePropagation();
       let replacement;
+      // Submitting ends dictation: speech that arrives later must not land in the next message.
+      mic?.stop();
       try {
         replacement = onSubmit?.(joinLines(lines));
       } catch {
@@ -1127,6 +1167,7 @@ export function createHudTextEditor({
   window.addEventListener("mouseup", onMouseUp, { passive: true });
 
   function dispose() {
+    mic?.dispose();
     systemKeyboard.close();
     window.removeEventListener("keydown", onKeyDown, true);
     window.removeEventListener("paste", onPaste);
