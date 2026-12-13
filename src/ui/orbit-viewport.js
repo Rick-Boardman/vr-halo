@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { bindFeedbackXR } from "./feedback.js";
+import { createKeyboardTravel } from "../input/travel.js";
 const DEFAULT_CAMERA_LOOK_AT = Object.freeze({ x: 0, y: 0, z: 0 });
 const DEFAULT_CAMERA_FOV = 60;
 const DEFAULT_CAMERA_NEAR = 0.1;
@@ -39,6 +40,7 @@ export function createPerspectiveOrbitViewport({
   cameraFov = DEFAULT_CAMERA_FOV,
   cameraNear = DEFAULT_CAMERA_NEAR,
   cameraFar = DEFAULT_CAMERA_FAR,
+  board = null,
   clearColor = null,
   rendererOptions = DEFAULT_RENDERER_OPTIONS,
 } = {}) {
@@ -90,6 +92,22 @@ export function createPerspectiveOrbitViewport({
   canvasHost.appendChild(renderer.domElement);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  const travel = board ? createKeyboardTravel({arrows:true,rotation:true,enabled:()=>
+    controls.enabled && !renderer.xr.isPresenting && !document.querySelector("dialog[open]") && !board.blocked?.()}) : null;
+  if(board){
+    controls.screenSpacePanning=false;
+    controls.touches.ONE=THREE.TOUCH.PAN;
+    controls.touches.TWO=THREE.TOUCH.DOLLY_ROTATE;
+  }
+  function updateTravel(delta){
+    if(!travel)return false;
+    const dt=Math.min(delta,.06);
+    const {turn,tilt}=travel.rotation();
+    if(turn)controls.rotateLeft(-turn*dt*1.6);
+    if(tilt)controls.rotateUp(-tilt*dt*1.2);
+    const moved=travel.pan(camera,controls.target,controls.getDistance()*(board.speed??.7)*dt);
+    return Boolean(moved||turn||tilt);
+  }
   // OrbitControls exchanges rotate and pan at pointerdown when a modifier is held.
   // Compensate before it chooses a gesture, without changing the keyboard event.
   const buttons = controls.mouseButtons;
@@ -102,6 +120,7 @@ export function createPerspectiveOrbitViewport({
   renderer.domElement.addEventListener("pointerdown", onPress, true);
   const dispose = controls.dispose.bind(controls);
   controls.dispose = () => {
+    travel?.dispose();
     renderer.domElement.removeEventListener("pointerdown", onPress, true);
     dispose();
   };
@@ -114,6 +133,7 @@ export function createPerspectiveOrbitViewport({
 
   bindFeedbackXR(THREE, renderer, scene, camera);
   return {
+    updateTravel,
     camera,
     controls,
     renderer,

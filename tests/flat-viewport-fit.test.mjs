@@ -32,6 +32,21 @@ test("a fit follows the pane when it changes shape", () => {
   assert.ok(halfWidth >= 55 - 1e-6, "the whole width is in view");
 });
 
+test("board movement and zoom follow yaw without lifting the target",()=>{
+  const {controls}=view(800,600,{flatPlane:"xz",board:true,pitchRad:-1,yawRad:Math.PI/2});
+  controls.travelKey({code:"KeyW",preventDefault(){}});
+  controls.updateTravel(.05);
+  assert.ok(controls.getTarget().x<0);
+  assert.ok(Math.abs(controls.getTarget().z)<1e-8);
+  const before=controls.cloneTarget(),distance=controls.getDistance();
+  const anchor={anchorClientPoint:true,clientX:650,clientY:450};
+  controls.setDistance(distance/2,anchor);
+  assert.equal(controls.getTarget().y,before.y);
+  controls.setDistance(distance,anchor);
+  assert.ok(before.distanceTo(controls.getTarget())<1e-8);
+  controls.dispose();
+});
+
 test("editor boards reserve Shift selection and move in screen axes",()=>{
   let angle=0;
   const {controls}=view(800,600,{pitchRad:0,onBoardTurn:d=>angle+=d});
