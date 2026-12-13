@@ -9,13 +9,13 @@ globalThis.ResizeObserver = class { constructor(callback) { observed = callback;
 globalThis.window = { addEventListener() {}, removeEventListener() {} };
 const { createFlatSceneViewportControls } = await import("../src/navigation/flat-scene-viewport-controls.js");
 
-function view(width, height) {
+function view(width, height, extra={}) {
   const listeners = {};
   const dom = { clientWidth: width, clientHeight: height, addEventListener: (name, fn) => { listeners[name] = fn; }, removeEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: dom.clientWidth, height: dom.clientHeight }), setPointerCapture() {}, releasePointerCapture() {} };
   const camera = new THREE.PerspectiveCamera(60, width / height);
   const rig = { player: new THREE.Object3D() };
   const look = { setYaw() {}, setPitch() {}, applyLook() {} };
-  const controls = createFlatSceneViewportControls({ THREE, renderer: { domElement: dom, xr: {} }, camera, rig, look, flatPlane: "xy", minDistance: 1 });
+  const controls = createFlatSceneViewportControls({ THREE, renderer: { domElement: dom, xr: {} }, camera, rig, look, flatPlane: "xy", minDistance: 1, ...extra });
   return { dom, controls, listeners };
 }
 const wide = new THREE.Box3(new THREE.Vector3(-50, -2, 0), new THREE.Vector3(50, 2, 0));
@@ -30,6 +30,21 @@ test("a fit follows the pane when it changes shape", () => {
   const aspect = 0.8;
   const halfWidth = Math.tan(Math.PI / 6) * aspect * v.controls.getDistance();
   assert.ok(halfWidth >= 55 - 1e-6, "the whole width is in view");
+});
+
+test("editor boards reserve Shift selection and move in screen axes",()=>{
+  let angle=0;
+  const {controls}=view(800,600,{pitchRad:0,onBoardTurn:d=>angle+=d});
+  const mouse={pointerType:"mouse",button:0,clientX:100,pointerId:7};
+  assert.equal(controls.turnBackground({...mouse,shiftKey:true}),null);
+  assert.equal(controls.turnBackground({...mouse,button:2}),null);
+  controls.turnBackground(mouse)({...mouse,clientX:200});
+  assert.equal(angle,35);
+  controls.travelKey({code:"KeyW",preventDefault(){}});
+  controls.updateTravel(.05);
+  assert.ok(controls.getTarget().y>0);
+  assert.equal(controls.getTarget().z,0);
+  controls.dispose();
 });
 
 test("left orbit holds the same pivot and W follows a quarter turn", async () => {

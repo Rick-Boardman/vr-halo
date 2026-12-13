@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { createKeyboardTravel } from "../input/travel.js";
 import { createDomListenerRegistry } from "./dom-listener-registry.js";
 
 const DEFAULT_DISTANCE = 22;
@@ -33,6 +34,7 @@ const DEFAULT_FLAT_PLANE = "xz";
  * @param {number} [options.panFactor=0.016] Screen-pixel-to-world pan scale factor, multiplied by current distance.
  * @param {number} [options.wheelZoomFactor=0.0012] Mouse-wheel zoom scalar.
  * @param {number} [options.dragZoomFactor=0.0036] Middle-button drag zoom scalar, expressed as an exponential per-pixel factor.
+ * @param {(degrees:number)=>void} [options.onBoardTurn] Rotate an XY board from an empty-space left drag. Editors forward unclaimed keydowns to travelKey and call updateTravel(dt) each frame.
  * @param {number} [options.orbitButton=-1] Enable drag orbit on an XZ board with 0 for the left button.
  * @param {number} [options.panButton=2] Mouse button index that activates drag-to-pan (0=left, 1=middle, 2=right).
  * @param {number} [options.zoomDragButton=1] Mouse button index that activates drag-to-zoom; set to a negative value to disable.
@@ -59,6 +61,7 @@ export function createFlatSceneViewportControls({
   panFactor = DEFAULT_PAN_FACTOR,
   wheelZoomFactor = DEFAULT_WHEEL_ZOOM_FACTOR,
   dragZoomFactor = DEFAULT_DRAG_ZOOM_FACTOR,
+  onBoardTurn = null,
   orbitButton = -1,
   panButton = 2,
   zoomDragButton = 1,
@@ -137,6 +140,32 @@ export function createFlatSceneViewportControls({
     const cosPitch = Math.cos(currentPitch);
     upScratch.set(-Math.sin(currentYaw) * sinPitch, cosPitch, Math.cos(currentYaw) * sinPitch);
     return upScratch;
+  }
+
+  // Editors route keydown after their text fields have first refusal.
+  const travel = onBoardTurn ? createKeyboardTravel({manualPress:true,
+    enabled:()=>!renderer.xr?.isPresenting && !isBlocked?.()}) : null;
+  function updateTravel(dt) {
+    if(!travel)return;
+    const {x,y}=travel.read();
+    if(!x && !y)return;
+    const step=currentDistance*.7*Math.min(dt,.06);
+    target.addScaledVector(getScreenRightVector(),x*step);
+    target.addScaledVector(getScreenUpVector(),y*step);
+    applyCameraTransform();
+    notifyInteraction();
+  }
+  function turnBackground(event) {
+    if(!onBoardTurn || event.pointerType!=="mouse" || event.button!==0 || event.shiftKey)return null;
+    let last=event.clientX, remainder=0;
+    return (move)=>{
+      if(move.pointerId!==event.pointerId)return;
+      remainder+=(move.clientX-last)*.35;
+      last=move.clientX;
+      const degrees=Math.trunc(remainder);
+      remainder-=degrees;
+      if(degrees){onBoardTurn(degrees);notifyInteraction();}
+    };
   }
 
   function notifyInteraction() {
@@ -483,6 +512,7 @@ export function createFlatSceneViewportControls({
   applyCameraTransform();
 
   return {
+    turnBackground, travelKey: travel?.press, updateTravel,
     cloneTarget: () => target.clone(),
     setTarget,
     getTarget: () => target,
@@ -497,6 +527,7 @@ export function createFlatSceneViewportControls({
       pinchState = null;
       singleTouchPan = null;
       touchPoints.clear();
+      travel?.dispose();
       listenerRegistry.clear();
       resizeObserver?.disconnect();
     },
