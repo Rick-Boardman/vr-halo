@@ -3,6 +3,7 @@
 // - No DOM overlays; integrates with the runtime HUD namespace like walkabout navigation.
 // - Intentionally minimal: WASD pans on XZ, wheel zooms, Q/E rotate yaw.
 
+import { travelPace } from "./input/travel.js";
 import { clamp } from "./scalar-math.js";
 
 /**
@@ -127,6 +128,8 @@ export function createIsoNavigation({
     e.preventDefault();
   }
 
+  const clearKeys = () => keysDown.clear();
+  window.addEventListener("blur", clearKeys);
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("wheel", onWheel, { passive: false });
@@ -162,12 +165,13 @@ export function createIsoNavigation({
     if (a) _delta.addScaledVector(_right, -1);
 
     if (_delta.lengthSq() > 1e-6) {
-      _delta.normalize().multiplyScalar(basePanSpeed * dt * zoom);
+      _delta.normalize().multiplyScalar(basePanSpeed * dt * zoom * travelPace(keysDown));
       player.position.add(_delta);
     }
   }
 
   function dispose() {
+    window.removeEventListener("blur", clearKeys);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("wheel", onWheel);
