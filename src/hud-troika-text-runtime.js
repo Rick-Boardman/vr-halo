@@ -408,29 +408,6 @@ export function createHudTroikaTextRuntime({
     return lineText;
   }
 
-  function destroyTroikaLineText(objs, index) {
-    if (!Array.isArray(objs?._troikaLineTexts)) return;
-    const resolvedIndex = Math.max(0, Math.floor(Number(index) || 0));
-    const lineText = objs._troikaLineTexts[resolvedIndex] ?? null;
-    if (!lineText) return;
-    try {
-      _troikaTextInstances.delete(lineText);
-    } catch {
-      // no-op
-    }
-    try {
-      lineText._textMesh?.dispose?.();
-    } catch {
-      // no-op
-    }
-    try {
-      lineText.mesh?.parent?.remove?.(lineText.mesh);
-    } catch {
-      // no-op
-    }
-    objs._troikaLineTexts[resolvedIndex] = null;
-  }
-
   function setColoredMultilineText({
     objs,
     entries,
@@ -485,10 +462,8 @@ export function createHudTroikaTextRuntime({
         const rowH = Number.isFinite(line?.rowHeightPx)
           ? Math.max(1, Math.floor(Number(line.rowHeightPx)))
           : lineStep;
-        const existingText = String(objs?._troikaLineTexts?.[index]?._textMesh?.text ?? "");
-        if (existingText !== text) {
-          destroyTroikaLineText(objs, index);
-        }
+        // Retain the previous glyphs until Troika finishes shaping updated telemetry.
+        // Disposing the row here leaves an empty frame on every speed change.
         const lineText = getTroikaLineText(objs, index, lineColor);
         if (!lineText) {
           yCursor += rowH;

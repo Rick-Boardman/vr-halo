@@ -594,6 +594,8 @@ export function createHudWindowRenderLayoutRuntime({
     const cw = win.w - nsC * 2 - inset * 2 - scrollReserve;
     const ch = h - (nsC ? nsC * 2 : effectiveTitleH) - inset * 2;
 
+    objs._rowBounds = { left: cx - win.x, top: cy - win.y, width: cw, height: ch };
+
     function placeScrollbar(totalLines, visibleLines, scrollTop, scrollActive) {
       if (!objs.scrollTrack || !objs.scrollThumb) return;
       if (!scrollActive) {
