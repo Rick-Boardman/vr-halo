@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { feedbackIsOpen } from "../ui/feedback.js";
 // Shared scene selection/hover coordinator for all three input modes.
 // Goal: own the desktop (mouse), mobile (touch), and Quest (controller ray)
 // selection/hover plumbing in one place so apps only supply scene-object
@@ -205,7 +206,7 @@ export function wireSceneSelection({
 
     const onSelectStart = () => {
       if (!renderer.xr?.isPresenting) return;
-      if (isXrControllerPointerOverUi(controllerRay)) return;
+      if (feedbackIsOpen() || isXrControllerPointerOverUi(controllerRay)) return;
       if (!getWorldControlsEnabled()) return;
 
       const m = new THREE.Matrix4().extractRotation(controllerRay.matrixWorld);

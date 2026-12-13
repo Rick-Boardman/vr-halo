@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { feedbackIsOpen } from "./ui/feedback.js";
 /**
  * @module hud-vr-controller-setup-runtime
  *
@@ -73,7 +74,7 @@ export function createHudVrControllerSetupRuntime({
   let activeUiController = controllerRay0;
   let activeUiInputSource = null;
 
-  const { onSelectStart, onSelectEnd } = createHudControllerSelectRuntime({
+  const { onSelectStart: press, onSelectEnd } = createHudControllerSelectRuntime({
     setActiveUiController: (controller) => {
       activeUiController = controller;
     },
@@ -93,6 +94,7 @@ export function createHudVrControllerSetupRuntime({
     endDragResize,
   });
 
+  const onSelectStart = event => { if (!feedbackIsOpen()) press(event); };
   controllerRay0.addEventListener("selectstart", onSelectStart);
   controllerRay0.addEventListener("selectend", onSelectEnd);
   controllerRay1.addEventListener("selectstart", onSelectStart);

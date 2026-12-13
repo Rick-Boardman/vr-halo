@@ -2,6 +2,7 @@
 // One drawing and hit list for desktop, touch, and the immersive controller ray.
 const kinds = ["Suggestion", "Problem", "Praise"];
 let immersive, active;
+export function feedbackIsOpen() { return Boolean(active); }
 
 export function feedbackPayload(app, kind, [name, email, message], consent) {
   if (!name.trim()) throw Error("Enter your name.");

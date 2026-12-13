@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: Apache-2.0
+import { keyPredicate } from "./keyboard.js";
+
+/** Read either DOM codes, lower-case dungeon keys or Halo's canonical keys. */
+export function travelPace(keys, fast = 2) {
+  const down = keyPredicate(keys);
+  return ["Shift","shift","ShiftLeft","ShiftRight","shiftleft","shiftright"].some(down) ? fast : 1;
+}
+
+/** Held, normalized WASD for maps that do not use the free-flight rig. */
+export function createKeyboardTravel({ host=window, enabled=()=>true, arrows=false, fast=2 }={}) {
+  const held=new Set();
+  const directions={ KeyW:"up", KeyS:"down", KeyA:"left", KeyD:"right" };
+  if(arrows) Object.assign(directions,{ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"});
+  function reset(){held.clear();}
+  function press(e){
+    if(e.ctrlKey || e.metaKey || e.altKey || !enabled() ||
+        e.target?.closest?.("input,select,textarea,[contenteditable=true]"))return;
+    if(directions[e.code] || e.key==="Shift"){
+      held.add(e.code);
+      if(directions[e.code])e.preventDefault();
+    }
+  }
+  function release(e){held.delete(e.code);}
+  host.addEventListener("keydown",press);
+  host.addEventListener("keyup",release);
+  host.addEventListener("blur",reset);
+  function read(){
+    if(!enabled())reset();
+    const has=dir=>Number([...held].some(code=>directions[code]===dir));
+    const x=has("right")-has("left"),y=has("up")-has("down");
+    const scale=travelPace(held,fast)/Math.max(1,Math.hypot(x,y));
+    return {x:x*scale,y:y*scale};
+  }
+  function pan(camera,target,distance,moveCamera=true){
+    const {x,y}=read();
+    if(!x && !y)return false;
+    const m=camera.matrixWorld.elements;
+    const scale=distance/(Math.hypot(m[0],m[2])||1);
+    const dx=scale*(m[0]*x+m[2]*y), dz=scale*(m[2]*x-m[0]*y);
+    target.x+=dx;target.z+=dz;
+    if(moveCamera){camera.position.x+=dx;camera.position.z+=dz;}
+    return true;
+  }
+  return {read,pan,reset,dispose(){
+    host.removeEventListener("keydown",press);
+    host.removeEventListener("keyup",release);
+    host.removeEventListener("blur",reset);
+    reset();
+  }};
+}
