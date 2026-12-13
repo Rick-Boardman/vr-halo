@@ -8,7 +8,7 @@ export function travelPace(keys, fast = 2) {
 }
 
 /** Held, normalized WASD for maps that do not use the free-flight rig. */
-export function createKeyboardTravel({ host=window, enabled=()=>true, arrows=false, fast=2 }={}) {
+export function createKeyboardTravel({ host=window, enabled=()=>true, arrows=false, fast=2, manualPress=false }={}) {
   const held=new Set();
   const directions={ KeyW:"up", KeyS:"down", KeyA:"left", KeyD:"right" };
   if(arrows) Object.assign(directions,{ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"});
@@ -22,7 +22,7 @@ export function createKeyboardTravel({ host=window, enabled=()=>true, arrows=fal
     }
   }
   function release(e){held.delete(e.code);}
-  host.addEventListener("keydown",press);
+  if(!manualPress)host.addEventListener("keydown",press);
   host.addEventListener("keyup",release);
   host.addEventListener("blur",reset);
   function read(){
@@ -43,7 +43,7 @@ export function createKeyboardTravel({ host=window, enabled=()=>true, arrows=fal
     if(moveCamera){camera.position.x+=dx;camera.position.z+=dz;}
     return true;
   }
-  return {read,pan,reset,dispose(){
+  return {press,read,pan,reset,dispose(){
     host.removeEventListener("keydown",press);
     host.removeEventListener("keyup",release);
     host.removeEventListener("blur",reset);
