@@ -211,10 +211,12 @@ export function createHudVrPointerRuntime({
     const pickMeshes = hud.vrPointer._pickMeshes;
     pickMeshes.length = 0;
 
-    // Window hit colliders (full rect)
+    // Window hit colliders (full rect). A hidden window is parked off the layout and not drawn, but in VR its
+    // collider can still lie on the sphere: it must never take the ray.
     for (let i = hud.ui.order.length - 1; i >= 0; i--) {
       const k = hud.ui.order[i];
       const objs = hud.objects?.windows?.[k];
+      if (objs?._hiddenByOffscreen || objs?.hit?.visible === false) continue;
       if (objs?.hit && (objs.hit.isMesh || objs.hit.isInstancedMesh)) pickMeshes.push(objs.hit);
     }
 

@@ -91,7 +91,9 @@ export function hudWindowPoint(page, runtime, key, { u = 0.5, v = 0.5 } = {}) {
     const dir = target.clone().sub(origin).normalize();
     const hit = mesh ? new THREE.Raycaster(origin, dir).intersectObject(mesh, false)[0] : null;
     const point = hit?.point ?? target;
-    return { x: point.x, y: point.y, z: point.z, onWindow: !!hit };
+    // A hidden window is not drawn and takes no ray, so a point on its parked collider is not on the window.
+    const shown = !hud.objects?.windows?.[key]?._hiddenByOffscreen && mesh?.visible !== false;
+    return { x: point.x, y: point.y, z: point.z, onWindow: !!hit && shown };
   }, { expr: runtime, key, u, v });
 }
 
