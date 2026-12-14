@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { approachSpeed } from "./profiles.js"
+import { approachSpeed, controllerAxes } from "./profiles.js"
 const NAV_KEYS = new Set(["W", "A", "S", "D", "Q", "E", "R", "F", "Z", "C", "T", "G", "X"])
 
 import { createDomListenerRegistry } from "./dom-listener-registry.js"
@@ -286,11 +286,16 @@ class DesktopNavigationControls {
     }
     if (!this._isEnabled()) return
 
-    this._applyKeyboardRotation(dt)
+    const pad = this._policy && globalThis.navigator?.getGamepads?.()?.find(g=>g?.mapping==="standard")
+    const sticks = pad && controllerAxes(this._policy,
+      {x:pad.axes[0],y:pad.axes[1]}, {x:pad.axes[2],y:pad.axes[3]},
+      {fast:pad.buttons[10]?.pressed,bank:Number(!!pad.buttons[5]?.pressed)-Number(!!pad.buttons[4]?.pressed)})
+    this._applyKeyboardRotation(dt, sticks)
 
-    const shift = this.keysDown.has("Shift")
-    let moveX = 0
-    let moveZ = 0
+    const shift = this.keysDown.has("Shift") || sticks?.fast
+    let moveX = sticks?.x ?? 0
+    let moveZ = sticks?.y ?? 0
+    if (moveZ < 0) this._autoWalk = false
     let moveY = 0
 
     if (this.keysDown.has("W") || this._autoWalk) moveZ += 1
@@ -301,7 +306,7 @@ class DesktopNavigationControls {
     if (this.keysDown.has("G")) moveY -= 1
 
     const movementLength = Math.hypot(moveX, moveZ, moveY)
-    if (movementLength > 0) {
+    if (movementLength > 1) {
       moveX /= movementLength
       moveZ /= movementLength
       moveY /= movementLength
@@ -342,7 +347,7 @@ class DesktopNavigationControls {
     this.player.position.add(this._walkDelta)
   }
 
-  _applyKeyboardRotation(dt) {
+  _applyKeyboardRotation(dt, sticks) {
     const yawBefore = this._getYaw()
     const pitchBefore = this._getPitch()
     const rollBefore = this._getRoll()
@@ -353,9 +358,9 @@ class DesktopNavigationControls {
     const pitchSpeed = this._pitchSpeed * fastRotationMultiplier
     const rollSpeed = this._policy?.roll === false ? 0 : this._rollSpeed * fastRotationMultiplier
 
-    let yawDelta = 0
-    let pitchDelta = 0
-    let rollDelta = 0
+    let yawDelta = (sticks?.yaw ?? 0) * yawSpeed * dt
+    let pitchDelta = (sticks?.pitch ?? 0) * pitchSpeed * dt
+    let rollDelta = (sticks?.roll ?? 0) * rollSpeed * dt
     if (this.keysDown.has("Q")) yawDelta += yawSpeed * dt
     if (this.keysDown.has("E")) yawDelta -= yawSpeed * dt
     if (this.keysDown.has("R")) pitchDelta += pitchSpeed * dt
