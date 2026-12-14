@@ -1,6 +1,6 @@
 # Halo
 
-For held map movement, `createKeyboardTravel` in `@rb/halo/src/input/travel.js` reads normalized WASD, doubles speed with either Shift and clears on blur. Call `read()` for chart axes, `pan(camera,target,distance)` for ground movement and `dispose()` on teardown. `travelPace(keys)` reads the same modifier for custom movement. Free-flight rigs retain their configured fast multiplier.
+For custom maps enable `zoom: true` on `createKeyboardTravel` to read W/S and X through `readZoom()`, A/D and T/G through `read()`. Call `stopZoom()` on wheel input or reaching the limit. By default, `createKeyboardTravel` in `@rb/halo/src/input/travel.js` reads normalized WASD, doubles speed with either Shift and clears on blur. Call `read()` for chart axes, `pan(camera,target,distance)` for ground movement and `dispose()` on teardown. `travelPace(keys)` reads the same modifier for custom movement. Free-flight rigs retain their configured fast multiplier.
 
 `openFeedback(options)` from `@rb/halo/src/ui/feedback.js` opens a canvas form with a tap keyboard, dictation and a receipt. Any site chooses where its feedback goes, with `configureFeedback(options)` in code or attributes on the body:
 
@@ -69,10 +69,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.3.41:
+Pin the current tag, Halo v0.3.42:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.41
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.42
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable
@@ -169,11 +169,11 @@ Use `src/navigation/surface-navigation.js` for the following controls.
 
 For Three.js boards enable `board: true` in `createFlatSceneViewportControls`
 or `createPerspectiveOrbitViewport` and call `updateTravel(dt)` in seconds.
-The flat viewport also accepts analog pan axes after dt. Both support WASD,
-Shift, Q/E turn and R/F tilt. The orbit viewport accepts `board: {speed}`
+The flat viewport also accepts analog pan axes after dt. Both support W/S zoom, X auto-zoom,
+A/D and T/G pan, Shift for speed, Q/E turn and R/F tilt. The orbit viewport accepts `board: {speed}`
 in distances per second. Dispose the viewport or orbit controls on teardown.
 
-For free spatial navigation use `rigOptions: { pitchMode: "flight" }` in
+For free spatial navigation use `profile: "flight"` in
 `createSceneHudBootstrap` and pass its navigation to `renderHudFrame`.
 Left drag looks continuously using pointer lock where available. Release to
 restore the pointer. Right drag pans in the view plane. WASD moves relative

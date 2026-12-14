@@ -146,11 +146,17 @@ export function createFlatSceneViewportControls({
 
   // Editors route keydown after their text fields have first refusal.
   const editor = profile === "document" || !!onBoardTurn;
-  const travel = editor || board ? createKeyboardTravel({manualPress:editor,
+  const travel = editor || board ? createKeyboardTravel({manualPress:editor,zoom:true,
     arrows:!!board?.arrows,rotation:!!board&&!lockViewAngles,
     enabled:()=>!renderer.xr?.isPresenting && !isBlocked?.() && !globalThis.document?.querySelector?.("dialog[open]")}) : null;
   function updateTravel(dt,panX=0,panY=0) {
     if(!travel)return;
+    const zoom=travel.readZoom();
+    if(zoom){
+      const next=clampDistance(currentDistance*Math.exp(-zoom*Math.min(dt,.06)),minDistance,maxDistance);
+      if(next===minDistance||next===maxDistance)travel.stopZoom();
+      if(next!==currentDistance){setDistance(next);notifyInteraction();}
+    }
     if(board){
       const {turn,tilt}=travel.rotation();
       const {x,y}=travel.read();
@@ -447,6 +453,7 @@ export function createFlatSceneViewportControls({
   function onWheel(event) {
     if (renderer.xr?.isPresenting) return;
     if (isInputBlocked(event)) return;
+    travel?.stopZoom();
     setDistance(
       currentDistance * (board ? Math.exp(event.deltaY*(event.deltaMode===1?16:1)*wheelZoomFactor) : 1 + event.deltaY * wheelZoomFactor),
       {

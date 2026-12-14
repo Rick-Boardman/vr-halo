@@ -292,7 +292,7 @@ export function createSceneHudBootstrap({
     debugFacingCrosshair,
     remoteLogger,
     ...(navigationOptions || {}),
-    ...(policy && {policy:{...policy,reset}, spatialFlight:true, rightDragPan:policy.pan, mouseLookButton:0}),
+    ...(policy && {policy:{...policy,reset,boostLimit:navigationOptions?.boostLimit}, spatialFlight:true, rightDragPan:policy.pan, mouseLookButton:0}),
   });
 
   if(policy) hudSystem.setNavigationHelpProfile(profile);

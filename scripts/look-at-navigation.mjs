@@ -29,10 +29,39 @@ try {
     if(["spatial","flight"].includes(mode))assert.ok(Math.abs(end.roll)>.01);
     else assert.ok(Math.abs(end.roll)<.001);
     await page.keyboard.press("x");await page.waitForTimeout(200);
-    assert.equal((await pose()).auto,["ground","upright","spatial","flight","shell"].includes(mode));
+    assert.equal((await pose()).auto,!["vehicle","follow"].includes(mode));
+    if(mode==="board"||mode==="document"){
+      assert.ok(end.range<initial.range);
+      assert.ok((await pose()).range<end.range);
+      await page.keyboard.down("s");await page.waitForTimeout(310);await page.keyboard.up("s");
+      await page.waitForTimeout(170);
+      const stopped=await pose();
+      assert.equal(stopped.auto,false);
+      await page.keyboard.down("t");await page.waitForTimeout(300);await page.keyboard.up("t");
+      const panned=await pose();
+      assert.equal(panned.range,stopped.range);
+      assert.notDeepEqual(panned.position,stopped.position);
+    }
+    if(mode==="flight"){
+      await page.keyboard.down("Shift");
+      await page.waitForFunction(()=>JSON.parse(document.querySelector("canvas").dataset.pose).speed===32,null,{timeout:15000});
+      await page.keyboard.up("Shift");
+    }
     if(process.env.HALO_SCREENSHOTS)await page.screenshot({path:".scratchpad/"+mode+".png"});
   }
   await page.locator("#distance").press("End");
   assert.equal(await page.locator("#meters").textContent(),"8.00 m");
+  await page.waitForTimeout(240);
+  const parked=await pose();
+  await page.locator("#lean").press("End");await page.waitForTimeout(240);
+  const leaning=await pose();
+  assert.deepEqual(leaning.panel,parked.panel);
+  assert.deepEqual(leaning.position,parked.position);
+  assert.notDeepEqual(leaning.eye,parked.eye);
+  await page.check("#face");await page.waitForTimeout(240);
+  assert.notDeepEqual((await pose()).facing,leaning.facing);
+  assert.deepEqual((await pose()).panel,parked.panel);
+  await page.locator("#angle").press("End");await page.waitForTimeout(240);
+  assert.notDeepEqual((await pose()).panel,parked.panel);
   assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close();}

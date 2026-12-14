@@ -126,17 +126,23 @@ export function panFollowTarget(offset,boom,distance,{forward,right}){
 
 /** A canvas map's pan offsets live in screen pixels, regardless of map heading. */
 export function createProjectedBoard({element,enabled,tap,changed,size,initialAngle=Math.PI/4,initialTilt=.52,speed=330}){
-  const keys=createKeyboardTravel({enabled,rotation:true});
+  const keys=createKeyboardTravel({enabled,rotation:true,zoom:true});
   const state={};
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
-  function reset(){Object.assign(state,{angle:initialAngle,tilt:initialTilt,panX:0,panY:0,zoom:1});changed();}
+  function reset(){keys.reset();Object.assign(state,{angle:initialAngle,tilt:initialTilt,panX:0,panY:0,zoom:1});changed();}
   function pan(x,y){state.panX+=x;state.panY+=y;changed();}
   function turn(x,y=0){state.angle+=x;state.tilt=clamp(state.tilt+y,.32,.86);changed();}
-  function zoom(factor){state.zoom=clamp(state.zoom*factor,.55,3);changed();}
+  function zoom(factor,fromKeys=false){
+    const next=clamp(state.zoom*factor,.55,3);
+    if(!fromKeys||next===.55||next===3)keys.stopZoom();
+    if(state.zoom!==next){state.zoom=next;changed();}
+  }
   reset();
   const unbind=bindSurfaceDrag({element,tap,zoom,rotate:(x,y)=>turn(x*.009,y*.003),
     pan(x,y){const {width,height}=size();pan(x*width/element.clientWidth,y*height/element.clientHeight);}});
   function update(dt){
+    const amount=keys.readZoom();
+    if(amount)zoom(Math.exp(amount*Math.min(dt,.06)),true);
     const {x,y}=keys.read(),{turn:yaw,tilt}=keys.rotation();
     if(x||y)pan(-x*dt*speed,y*dt*speed);
     if(yaw||tilt)turn(-yaw*dt*1.6,tilt*dt*.55);

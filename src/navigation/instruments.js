@@ -48,7 +48,9 @@ export function createNavigationInstruments({THREE,camera}) {
         axes:"YAW "+(a.heading??"—")+"°",compass})[profile.indicator];
     text(main,228,62,mint,34);
     text("Pitch "+degrees(a.pitch)+"°   Roll "+degrees(a.roll)+"°",228,116);
-    text(autoWalk?"AUTO • X to stop":speed.toFixed(1)+" m/s",228,173,autoWalk?amber:soft);
+    const motion=profile.travel==="pan" && autoWalk ? "AUTO ZOOM • X stops" :
+      (autoWalk?"AUTO • ":"")+speed.toFixed(1)+" m/s";
+    text(motion,228,173,autoWalk?amber:soft,26);
     line(565,30,565,198,"#294153");
     const center=rig.getWorldPosition(new THREE.Vector3());
     function arrow(yaw,length,color) {

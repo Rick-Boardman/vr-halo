@@ -2,7 +2,7 @@
 header,main,.tools{display:flex}header{align-items:center;padding:0 24px;height:72px;gap:26px;border-bottom:1px solid #31485a}
 header b,label,.badge{letter-spacing:2px;color:#7cf2ce;font-size:13px;text-transform:uppercase;font-weight:700}
 h1{font-size:19px;flex:1}h2{font-size:23px;margin-bottom:0}p{color:#c2d2df;margin-top:8px;font-size:15px}
-main{height:calc(100dvh - 72px)}aside{padding:23px;width:342px;overflow:auto}select,input{width:100%;margin-top:8px;accent-color:#7cf2ce}
+main{height:calc(100dvh - 72px)}aside{padding:23px;width:342px;overflow:auto}input[type=checkbox]{width:auto}select,input{width:100%;margin-top:8px;accent-color:#7cf2ce}
 button,select,summary{cursor:pointer;font:inherit;font-weight:550}button,select{background:#142c40;border:1px solid #486379;border-radius:8px;padding:8px 12px}
 button[aria-pressed=true],button:hover{color:#80f5da;border-color:#67c6ae;background:#103433}
 :focus-visible{outline:3px solid #ffcf80;outline-offset:-3px}
