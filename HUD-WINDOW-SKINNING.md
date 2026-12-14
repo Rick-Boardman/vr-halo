@@ -7,6 +7,17 @@ hit-testing, and VR billboard anchoring. The app owns **textures** and
 **which window keys** to skin. Do not re-implement 9-slice quads, title-bar
 crops, or control hit boxes in the app.
 
+### Loading and visibility
+
+Halo waits for the header image before copying a skin texture. The load state
+travels with the texture, so a second import of the skin module can wait for
+the same image. When testing a new skin, open a window with a cold browser
+cache and check the title strip after the image arrives.
+
+Hiding a window also removes its hit target from controller picking and the
+debug overlay. Check that a ray through the old window reaches the visible
+target behind it, then reopen the window and check the controls again.
+
 This is WebGL-only (desktop, touch, and Quest). Never use DOM/CSS for HUD
 chrome, text, tooltips, scrollbars, or the hotbar.
 
