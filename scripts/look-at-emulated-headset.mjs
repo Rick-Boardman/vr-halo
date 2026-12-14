@@ -199,6 +199,27 @@ try {
     globalThis.__haloChatExample.hudSystem.setXrSceneRayTest(null);
   });
 
+  // A hidden window is parked off the layout and not drawn; its collider must not take the ray where it lies.
+  await page.evaluate(() => globalThis.__haloChatExample.hudSystem.setWindowHidden('tall-list', true));
+  await frames(page, 4);
+  const parked = await page.evaluate(async () => {
+    const THREE = await import('three');
+    const mesh = globalThis.__haloChatExample.hudSystem.hud.objects.windows['tall-list'].hit;
+    mesh.updateWorldMatrix(true, false);
+    mesh.geometry.computeBoundingBox();
+    const centre = mesh.geometry.boundingBox.getCenter(new THREE.Vector3());
+    const at = mesh.localToWorld(centre);
+    return { x: at.x, y: at.y, z: at.z };
+  });
+  const parkedPoint = await hudWindowPoint(page, runtime, 'tall-list', { v: 0.5 });
+  step('hudWindowPoint says a hidden window is not there to aim at', parkedPoint.onWindow === false, JSON.stringify(parkedPoint));
+  await aimController(page, runtime, parked, { from: { x: 0.2, y: 1.45, z: -0.1 } });
+  await frames(page, 4);
+  const rayOnParked = await page.evaluate(() => globalThis.__haloChatExample.hudSystem.hud.vrPointer.controllerRay1WindowKey);
+  step('a hidden window does not take the controller ray', rayOnParked !== 'tall-list', `ray on ${rayOnParked}`);
+  await page.evaluate(() => globalThis.__haloChatExample.hudSystem.setWindowHidden('tall-list', false));
+  await frames(page, 4);
+
   await exitVr(page, runtime);
   const after = await page.evaluate(() => {
     const { renderer, hudSystem } = globalThis.__haloChatExample;
