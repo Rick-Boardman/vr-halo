@@ -2,6 +2,7 @@
 // Bootstrap helper: constructs the canonical scene rig + HUD in one place.
 // Goal: eliminate harness drift (especially controller parenting + vrAnchor) that can cause Quest-only regressions.
 
+import { navigationProfile } from "./navigation/profiles.js";
 import { createSceneRig } from "./rig.js";
 import { createSceneNavigation } from "./navigation/scene-navigation.js";
 import { createXrControllers } from "./xr-controllers.js";
@@ -39,6 +40,7 @@ export function createSceneHudBootstrap({
   configureScene,
 
   rigOptions,
+  profile,
 
   // Called after rig creation and before HUD creation.
   // May mutate the scene (lights, world meshes, etc).
@@ -139,11 +141,15 @@ export function createSceneHudBootstrap({
     logSwitch: _getUrlParam("log"),
   });
 
+  profile ??= navigationOptions?.profile;
+  const policy = profile && navigationProfile(profile);
+  if (policy && !policy.volume) throw new RangeError("Use the surface or target adapter for " + profile);
   const rig = createSceneRig({
     THREE,
     renderer,
     scene,
     ...(rigOptions || {}),
+    ...(policy && {pitchMode:policy.pitchMode}),
   });
 
   const { camera, look, desktopStartPos } = rig;
@@ -244,6 +250,12 @@ export function createSceneHudBootstrap({
           },
   });
 
+  const homePosition = player.position.clone();
+  const homeOrientation = look.getQuaternion();
+  const reset = navigationOptions?.reset ?? (() => {
+    player.position.copy(homePosition);
+    look.setQuaternion(homeOrientation);
+  });
   const navigation = createSceneNavigation({
     THREE,
     renderer,
@@ -280,8 +292,10 @@ export function createSceneHudBootstrap({
     debugFacingCrosshair,
     remoteLogger,
     ...(navigationOptions || {}),
+    ...(policy && {policy:{...policy,reset}, spatialFlight:true, rightDragPan:policy.pan, mouseLookButton:0}),
   });
 
+  if(policy) hudSystem.setNavigationHelpProfile(profile);
   quality?.attach(hudSystem);
 
   return {

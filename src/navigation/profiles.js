@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: Apache-2.0
+// Values describe available actions. Unsupported actions have no binding.
+const presets = {
+  document: ["Document", "pan", null, "scale"],
+  board: ["Strategy board", "pan", "orbit", "scale"],
+  ground: ["Grounded", "walk", "look", "compass"],
+  upright: ["Upright spatial", "fly", "look", "compass"],
+  spatial: ["Unrestricted spatial", "fly", "look", "axes"],
+  flight: ["True flight", "fly", "turn", "axes"],
+  vehicle: ["Vehicle", "drive", "look", "compass"],
+  follow: ["Follow", "distance", "orbit", "range"]
+};
+export const navigationModes = Object.freeze(Object.keys(presets));
+
+export function navigationProfile(id) {
+  if (!navigationModes.includes(id)) throw new RangeError("Unknown navigation profile: " + id);
+  const [title, travel, drag, indicator] = presets[id];
+  const volume = travel === "fly", roll = id === "flight" || id === "spatial";
+  return Object.freeze({id,title,travel,drag,indicator,roll,volume,
+    pan: volume || travel === "pan" || id === "follow",
+    zoom: travel === "pan" || id === "follow",
+    autoWalk: volume || id === "ground",
+    acceleration: id === "flight" || id === "vehicle",
+    pitchMode: id === "flight" ? "flight" : id === "spatial" ? "wrap" : "clamp"});
+}
+
+export function navigationHelp(p) {
+  return [
+    ["W/S", {pan:"Pan vertically",fly:"Forward / back",walk:"Walk / back",drive:"Drive / reverse",distance:"Closer / farther"}[p.travel]],
+    ["A/D", p.travel==="drive" ? "Steer" : p.pan && !p.volume ? "Pan sideways" : "Strafe"],
+    ["T/G", p.volume && "Rise / descend"], ["Q/E", p.drag && "Turn"],
+    ["R/F", p.drag && "Pitch"], ["Z/C", p.roll && "Roll"],
+    ["Shift", p.acceleration ? "Accelerate faster" : "Move faster"],
+    ["X", p.autoWalk && "Toggle auto-walk"], ["Left drag", p.drag],
+    ["Right drag", p.pan && (p.volume ? "Strafe" : "Pan")],
+    ["Wheel", p.zoom && "Zoom"], ["Home","Reset view"]
+  ].filter(([,action])=>action);
+}
+
+// Integrate toward a requested velocity with a bounded change per second.
+// Shift changes thrust, not the top speed or the current velocity.
+export function approachSpeed(speed, target, rate, dt, fast) {
+  const step = rate * Math.max(0,dt) * (fast ? 2.5 : 1);
+  return speed + Math.max(-step, Math.min(step,target-speed));
+}
+
+export function controllerAxes(p, left, right, {fast=false, bank=0}={}) {
+  const axis = x => Math.abs(x) > .16 ? Math.max(-1,Math.min(x,1)) : 0;
+  return {x:axis(left?.x), y:-axis(left?.y), yaw:p.drag ? -axis(right?.x) : 0,
+    pitch:p.drag ? -axis(right?.y) : 0, roll:p.roll ? axis(bank) : 0, fast};
+}

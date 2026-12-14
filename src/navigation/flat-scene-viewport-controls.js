@@ -61,6 +61,7 @@ export function createFlatSceneViewportControls({
   panFactor = DEFAULT_PAN_FACTOR,
   wheelZoomFactor = DEFAULT_WHEEL_ZOOM_FACTOR,
   dragZoomFactor = DEFAULT_DRAG_ZOOM_FACTOR,
+  profile,
   onBoardTurn = null,
   board = false,
   orbitButton = board ? 0 : -1,
@@ -144,7 +145,8 @@ export function createFlatSceneViewportControls({
   }
 
   // Editors route keydown after their text fields have first refusal.
-  const travel = onBoardTurn || board ? createKeyboardTravel({manualPress:!!onBoardTurn,
+  const editor = profile === "document" || !!onBoardTurn;
+  const travel = editor || board ? createKeyboardTravel({manualPress:editor,
     arrows:!!board?.arrows,rotation:!!board&&!lockViewAngles,
     enabled:()=>!renderer.xr?.isPresenting && !isBlocked?.() && !globalThis.document?.querySelector?.("dialog[open]")}) : null;
   function updateTravel(dt,panX=0,panY=0) {
@@ -171,7 +173,7 @@ export function createFlatSceneViewportControls({
     notifyInteraction();
   }
   function turnBackground(event) {
-    if(!onBoardTurn || event.pointerType!=="mouse" || event.button!==0 || event.shiftKey)return null;
+    if(profile==="document" || !onBoardTurn || event.pointerType!=="mouse" || event.button!==0 || event.shiftKey)return null;
     let last=event.clientX, remainder=0;
     return (move)=>{
       if(move.pointerId!==event.pointerId)return;

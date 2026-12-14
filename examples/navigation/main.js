@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: Apache-2.0
+import * as T from "../../node_modules/three/build/three.module.js";
+import {createSceneRig} from "../../src/rig.js";
+import {navigationModes,navigationProfile,navigationHelp,approachSpeed} from "../../src/navigation/profiles.js";
+import {bindProfileInput} from "../../src/navigation/profile-input.js";
+import {createNavigationInstruments} from "../../src/navigation/instruments.js";
+import {createWorld} from "./world.js";
+
+const exercises={
+  document:["Keep the page level","Drag the background with the left button. The cards stay level. Use right drag to pan, then select a card."],
+  board:["Inspect the village","Orbit with left drag. Pan to a house with right drag. Use the wheel to move closer."],
+  ground:["Stay on the road","Look up and press W. You stay on the ground. Toggle X to keep walking and hold Shift to go faster."],
+  upright:["Keep the horizon level","Look around the corners of the console, then back at its center. Look up and press W to climb."],
+  spatial:["Fly around the network","Look straight up and continue past vertical. Roll with Z/C. Compare the labels with the grid."],
+  flight:["Fly through the gates","Hold W from rest. Reset and try again with Shift. You reach cruising speed sooner. Try turning while banked."],
+  vehicle:["Look out the side","Hold W and steer with A/D. Look sideways with left drag. Watch the camera and rig headings separate."],
+  follow:["Follow the car","Orbit the moving car. Bring it closer with W. Pan off center and use Home to restore the chase view."],
+  shell:["Scene, HUD and VR shell","The console stays in the world. The instruments follow your eyes. Left drag turns your head within the rig. Q/E turns the whole rig. Move with W and compare all three layers."]
+};
+const el=id=>document.getElementById(id),canvas=document.querySelector("canvas");
+const renderer=new T.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+const scene=new T.Scene(),sun=new T.DirectionalLight(0xffefce,2.5);
+sun.position.set(6,12,5);scene.add(sun,new T.HemisphereLight(0xf1fbff,0x82a2ca,1.9));
+const camera=new T.PerspectiveCamera(60,1,.04,220);
+const hud=createNavigationInstruments({THREE:T,camera});
+const mode=el("mode"),depth=el("distance"),target=new T.Vector3(),offset=new T.Vector3();
+const clamp=T.MathUtils.clamp;
+let id,p,world,input,rig,look,range,speed,steer,time,paused=false,prev=0,lastHud=0;
+for(const key of [...navigationModes,"shell"])mode.add(new Option(key==="shell"?"VR shell simulator":navigationProfile(key).title,key));
+function reset(){
+  input.reset();time=steer=speed=0;offset.set(0,0,0);target.set(0,0,0);
+  range=id==="board"?17:id==="follow"?7:8;
+  rig.player.position.set(0,1.6,7);
+  camera.rotation.set(0,0,0,"YXZ");
+  look.setQuaternion(new T.Quaternion());
+  if(p.drag==="orbit")look.setPitch(id==="board"?-.68:-.24);
+  depth.value="4.2";showDepth();el("status").textContent="";
+  lastHud=-Infinity;
+}
+function showDepth(){el("meters").value=Number(depth.value).toFixed(2)+" m";}
+depth.oninput=showDepth;
+function select(event){
+  const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+  ray.setFromCamera(event ? new T.Vector2((event.clientX-r.left)/r.width*2-1,1-(event.clientY-r.top)/r.height*2) : new T.Vector2(),camera);
+  const hit=ray.intersectObjects(world.picks)[0];
+  el("status").textContent=hit?"Selected · "+hit.object.name:"";
+}
+function open(){
+  input?.dispose();world?.dispose();rig?.player.removeFromParent();
+  id=mode.value;p=navigationProfile(id==="shell"?"upright":id);
+  ({rig,look}=createSceneRig({THREE:T,scene,renderer,camera,pitchMode:p.pitchMode}));
+  world=createWorld(scene,id);
+  world.grid.visible=el("grid").ariaPressed==="true";
+  el("title").textContent=exercises[id][0];el("task").textContent=exercises[id][1];
+  el("badge").textContent=id==="shell"?"Shell simulator":p.title;
+  el("depth").hidden=id!=="shell";
+  el("keys").replaceChildren();
+  for(const [key,action] of navigationHelp(p)){
+    const dt=document.createElement("dt"),dd=document.createElement("dd");
+    dt.textContent=key;dd.textContent=id==="shell"&&key==="Left drag"?"Head look":action;
+    el("keys").append(dt,dd);
+  }
+  input=bindProfileInput({element:canvas,profile:p,enabled:()=>!paused,home:reset,select,
+    action:reset,cancel:()=>el("status").textContent="",menu:()=>mode.focus()});
+  reset();
+}
+mode.onchange=()=>{setPause(false);open();canvas.focus({preventScroll:true});};
+function setPause(value){paused=value;input?.reset();el("pause").ariaPressed=String(value);el("pause").textContent=value?"Resume":"Pause";}
+el("pause").onclick=()=>setPause(!paused);
+el("reset").onclick=()=>{setPause(false);reset();canvas.focus({preventScroll:true});};
+el("grid").onclick=()=>{world.grid.visible=!world.grid.visible;el("grid").ariaPressed=String(world.grid.visible);};
+el("hud").onclick=()=>{hud.setVisible(!hud.root.visible);el("hud").ariaPressed=String(hud.root.visible);};
+const requested=location.hash.slice(1);
+mode.value=Object.hasOwn(exercises,requested)?requested:"upright";
+open();
+function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas);resize();
+
+function update(dt,c){
+  const pos=rig.player.position,before=pos.clone(),pace=c.fast?6:3;
+  if(id==="shell"){
+    camera.rotation.y+=c.headYaw;camera.rotation.x=clamp(camera.rotation.x+c.headPitch,-1.55,1.55);
+    look.rotateYaw(c.yaw-c.headYaw);look.rotatePitch(c.pitch-c.headPitch);
+  }else{
+    look.rotateYaw(c.yaw);look.rotatePitch(c.pitch);look.rotateRoll(c.roll);
+  }
+  look.applyLook();
+  if(p.drag==="orbit")look.setPitch(clamp(look.getPitch(),-1.54,-.05));
+  const q=look.getQuaternion();
+  const pan=new T.Vector3(-c.px,c.py,0).multiplyScalar(1.15*range/canvas.clientHeight).applyQuaternion(q);
+  if(p.zoom){
+    range=clamp(range*Math.exp(-c.wheel-(id==="follow"?c.y*pace*dt*.4:0)),2,42);
+    if(id==="follow"){
+      time+=dt;world.subject.position.z=12-Math.abs((time*3+12)%48-24);
+      world.subject.rotation.y=(time+4)%16<8?Math.PI:0;
+      target.copy(world.subject.position);target.y=1;
+    }
+    const shift=new T.Vector3(c.x,id==="document"?c.y:0,id==="board"?-c.y:0)
+      .multiplyScalar(pace*dt*range*.2).applyAxisAngle(new T.Vector3(0,1,0),look.getYaw());
+    if(id==="board"){pan.y=0;}
+    offset.add(shift).add(pan);
+    if(id==="document")target.y=1.6;
+    pos.set(0,0,range).applyQuaternion(q).add(target).add(offset);
+  }else if(id==="vehicle"){
+    speed=approachSpeed(speed,c.y*9,3,dt,c.fast);
+    steer-=c.x*dt*1.4;
+    pos.x-=Math.sin(steer)*speed*dt;pos.z-=Math.cos(steer)*speed*dt;
+    world.subject.position.set(pos.x,0,pos.z);world.subject.rotation.y=steer;
+    camera.rotation.set(look.getPitch(),look.getYaw(),0,"YXZ");
+    // Driving heading and camera offset are independent.
+    rig.playerYaw.rotation.y=steer;
+    rig.playerYaw.rotation.x=rig.playerYaw.rotation.z=0;
+  }else{
+    const v=new T.Vector3(c.x,c.z,-c.y);
+    speed=p.acceleration?approachSpeed(speed,v.length()?8:0,4,dt,c.fast):pace;
+    if(id==="ground")v.applyAxisAngle(new T.Vector3(0,1,0),look.getYaw());
+    else v.applyQuaternion(q);
+    pos.addScaledVector(v,speed*dt).add(pan);
+    if(world.panel){
+      world.panel.position.set(.32,.04,-1).normalize().multiplyScalar(Number(depth.value)).applyQuaternion(q).add(pos);
+      world.panel.quaternion.copy(q);
+    }
+  }
+  return dt?pos.distanceTo(before)/dt:0;
+}
+renderer.setAnimationLoop(now=>{
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  const c=input.read(dt);
+  const velocity=c?update(dt,c):0;
+  if(now-lastHud>50){
+    const a=hud.update({profile:p,rig:rig.playerYaw,autoWalk:c?.auto,speed:velocity,range,scale:8/range,
+      depth:id==="shell"?Number(depth.value):undefined});
+    canvas.dataset.pose=JSON.stringify({position:rig.player.position.toArray(),pitch:a.pitch,roll:a.roll,heading:a.heading,range,auto:!!c?.auto});
+    lastHud=now;
+  }
+  renderer.render(scene,camera);
+});

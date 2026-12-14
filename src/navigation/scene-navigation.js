@@ -121,6 +121,7 @@ export function createSceneNavigation({
   isEnabled,
   isTyping,
   // Desktop mouse look
+  policy,
   spatialFlight = false,
   rightDragPan = false,
   mouseLookButton = DESKTOP_NAVIGATION_DEFAULTS.mouseLookButton,
@@ -303,6 +304,7 @@ export function createSceneNavigation({
     getQuaternion,
     isEnabled: _isEnabled,
     isTyping: _isTyping,
+    policy,
     spatialFlight,
     rightDragPan,
     mouseLookButton,
@@ -492,7 +494,7 @@ export function createSceneNavigation({
     const axes = getStickAxesForHand("right", 1);
     if (axes) {
       yawIn = applyDeadzone(axes.x, vrDeadzone);
-      pitchIn = applyDeadzone(axes.y, vrDeadzone);
+      pitchIn = policy ? 0 : applyDeadzone(axes.y, vrDeadzone);
     }
 
     // Wrist twist roll (based on controller pose)
@@ -502,7 +504,8 @@ export function createSceneNavigation({
       const frame = renderer.xr.getFrame?.();
       const refSpace = renderer.xr.getReferenceSpace?.();
       const space = src?.gripSpace || src?.targetRaySpace;
-      if (gp && frame && refSpace && space) {
+      if (policy && gp && !gp.buttons?.[1]?.pressed) _twistPrevByGamepad.delete(gp);
+      if (gp && frame && refSpace && space && (!policy || (policy.roll && gp.buttons?.[1]?.pressed))) {
         const pose = frame.getPose(space, refSpace);
         const o = pose?.transform?.orientation;
         if (o) {
@@ -666,6 +669,8 @@ export function createSceneNavigation({
     const nowPresenting = !!renderer.xr.isPresenting;
     if (nowPresenting !== _vrState.presenting) {
       _vrState.presenting = nowPresenting;
+      desktopControls.autoWalk = false;
+      desktopControls.keysDown.clear();
 
       // Include camera pose diagnostics on enter/exit to help spot XR pose mismatches.
       let baseCamPos = null;

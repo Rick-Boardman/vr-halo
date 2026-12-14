@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { approachSpeed } from "./profiles.js"
 const NAV_KEYS = new Set(["W", "A", "S", "D", "Q", "E", "R", "F", "Z", "C", "T", "G", "X"])
 
 import { createDomListenerRegistry } from "./dom-listener-registry.js"
@@ -56,6 +57,7 @@ export function createDesktopNavigationControls({
   getQuaternion,
   isEnabled,
   isTyping,
+  policy,
   spatialFlight = false,
   rightDragPan = false,
   mouseLookButton = DESKTOP_NAVIGATION_DEFAULTS.mouseLookButton,
@@ -80,6 +82,7 @@ export function createDesktopNavigationControls({
   wrappedAngleDeltaRad,
 } = {}) {
   return new DesktopNavigationControls({
+    policy,
     THREE,
     renderer,
     hudSystem,
@@ -121,6 +124,7 @@ export function createDesktopNavigationControls({
 
 class DesktopNavigationControls {
   constructor({
+    policy,
     THREE,
     renderer,
     hudSystem,
@@ -172,6 +176,8 @@ class DesktopNavigationControls {
     this.hudSystem = hudSystem ?? null
     this.player = player
     this.keysDown = new Set()
+    this._policy = policy
+    this._thrust = 0
     this._flight = spatialFlight
 
     this._getYaw = getYaw
@@ -234,8 +240,8 @@ class DesktopNavigationControls {
 
     this._domListeners.listen(window, "keydown", "_onKeyDown")
     this._domListeners.listen(window, "keyup", "_onKeyUp")
+    this._domListeners.listen(window, "blur", "_cancelFlight")
     if (this._flight) {
-      this._domListeners.listen(window, "blur", "_cancelFlight")
       this._domListeners.listen(document, "pointerlockchange", "_lockChanged")
     }
     this._domListeners.listen(this.renderer.domElement, "pointerdown", "_onPointerDown", {
@@ -273,6 +279,8 @@ class DesktopNavigationControls {
   tick(dt) {
     if (this.renderer.xr.isPresenting) return
     if (this._isTyping()) {
+      this._autoWalk = false
+      this._thrust = 0
       this.keysDown.clear()
       return
     }
@@ -299,10 +307,16 @@ class DesktopNavigationControls {
       moveY /= movementLength
     }
 
-    if (movementLength === 0) return
+    if (movementLength === 0) {
+      this._thrust = 0
+      return
+    }
 
     let speed = this._baseSpeed * (shift ? this._fastMultiplier : 1)
-    if (this._speedRampEnabled) {
+    if (this._policy?.acceleration) {
+      this._thrust = approachSpeed(this._thrust, this._baseSpeed, this._baseSpeed, dt, shift)
+      speed = this._thrust
+    } else if (this._speedRampEnabled) {
       if (shift) {
         this._speedMult = Math.max(this._speedMult, this._fastMultiplier)
         this._speedMult = Math.min(
@@ -334,10 +348,10 @@ class DesktopNavigationControls {
     const rollBefore = this._getRoll()
 
     const shift = this.keysDown.has("Shift")
-    const fastRotationMultiplier = shift ? this._fastMultiplier : 1
+    const fastRotationMultiplier = shift && !this._policy ? this._fastMultiplier : 1
     const yawSpeed = this._yawSpeed * fastRotationMultiplier
     const pitchSpeed = this._pitchSpeed * fastRotationMultiplier
-    const rollSpeed = this._rollSpeed * fastRotationMultiplier
+    const rollSpeed = this._policy?.roll === false ? 0 : this._rollSpeed * fastRotationMultiplier
 
     let yawDelta = 0
     let pitchDelta = 0
@@ -400,6 +414,8 @@ class DesktopNavigationControls {
   }
 
   _cancelFlight() {
+    this._autoWalk = false
+    this._thrust = 0
     this.keysDown.clear()
     if (this._dragActive) this._onPointerUpOrCancel({type:"pointercancel", pointerId:this._activePointerId})
   }
@@ -509,8 +525,15 @@ class DesktopNavigationControls {
   }
 
   _onKeyDown(event) {
-    if (event.defaultPrevented) return
-    if (this._isTyping()) return
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return
+    if (this._isTyping() || event.target?.closest?.("input,textarea,select,[contenteditable=true]")) return
+    if (event.key === "Home" && this._policy?.reset && this._isEnabled() && !this.renderer.xr.isPresenting) {
+      event.preventDefault()
+      this._cancelFlight()
+      this._policy.reset()
+      return
+    }
+    if (this._canonicalKey(event) === "S" || event.key === "Escape") this._autoWalk = false
 
     this._setKey(event, true)
     this._publishDesktopKeyProve("down", event)

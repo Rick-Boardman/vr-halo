@@ -1,0 +1,38 @@
+import {chromium} from "playwright";
+import {serve} from "./serve.mjs";
+import assert from "node:assert/strict";
+import {navigationModes} from "../src/navigation/profiles.js";
+const {server,origin}=await serve(process.cwd());
+let browser;
+try {
+  assert.match((await fetch(origin+"/scripts/serve.mjs")).headers.get("content-type"),/javascript/);
+  browser=await chromium.launch({args:["--enable-unsafe-swiftshader"]});
+  const page=await browser.newPage();
+  const errors=[];
+  page.on("pageerror",e=>{console.error(e.message);errors.push(e.message);});
+  await page.goto(origin+"/examples/navigation/");
+  const canvas=page.locator("canvas");
+  const pose=async()=>JSON.parse(await canvas.getAttribute("data-pose"));
+  await page.waitForSelector("canvas[data-pose]",{timeout:6000});
+  for(const mode of [...navigationModes,"shell"]) {
+    await page.selectOption("#mode",mode);
+    await page.waitForTimeout(240);
+    const initial=await pose();
+    await page.mouse.move(690,280);await page.mouse.down();await page.mouse.move(810,210,{steps:3});await page.mouse.up();
+    await page.keyboard.down("z");await page.keyboard.down("w");await page.waitForTimeout(380);
+    await page.keyboard.up("z");await page.keyboard.up("w");await page.waitForTimeout(150);
+    const end=await pose();
+    console.log(mode,end.heading,end.roll,end.position);
+    assert.notDeepEqual(initial.position,end.position);
+    if(mode==="document")assert.equal(end.heading,0);
+    if(mode==="ground")assert.equal(end.position[1],initial.position[1]);
+    if(["spatial","flight"].includes(mode))assert.ok(Math.abs(end.roll)>.01);
+    else assert.ok(Math.abs(end.roll)<.001);
+    await page.keyboard.press("x");await page.waitForTimeout(200);
+    assert.equal((await pose()).auto,["ground","upright","spatial","flight","shell"].includes(mode));
+    if(process.env.HALO_SCREENSHOTS)await page.screenshot({path:".scratchpad/"+mode+".png"});
+  }
+  await page.locator("#distance").press("End");
+  assert.equal(await page.locator("#meters").textContent(),"8.00 m");
+  assert.deepEqual(errors,[]);
+}finally{await browser?.close();server.close();}

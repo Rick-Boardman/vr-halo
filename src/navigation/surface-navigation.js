@@ -4,13 +4,13 @@ import { travelPace, createKeyboardTravel } from "../input/travel.js";
 import { stickFromSources } from "../input/sticks.js";
 
 /** Read an existing held-key set or record, including lower-case DOM codes. */
-export function surfaceAxes(keys,{arrows="none",pitch=true}={}) {
+export function surfaceAxes(keys,{arrows="none",pitch=true,autoWalk=false}={}) {
   const down=keyPredicate(keys);
   const has=k=>down(k)||down(k.toLowerCase())||down("Key"+k)||down("key"+k.toLowerCase());
   const axis=(a,b,positive,negative,mode)=>Number(has(a)||(arrows===mode&&has(positive)))-
     Number(has(b)||(arrows===mode&&has(negative)));
   const x=axis("D","A","ArrowRight","ArrowLeft","move");
-  const y=axis("W","S","ArrowUp","ArrowDown","move");
+  const y=axis("W","S","ArrowUp","ArrowDown","move") || (autoWalk ? 1 : 0);
   const scale=travelPace(keys)/Math.max(1,Math.hypot(x,y));
   return {x:x*scale,y:y*scale,turn:axis("Q","E","ArrowLeft","ArrowRight","look"),
     tilt:pitch?axis("R","F","ArrowUp","ArrowDown","look"):
@@ -26,18 +26,20 @@ export function groundDelta(yaw,x,y,distance) {
 /** Grounded locomotion proposes a displacement. The game resolves terrain and collisions. */
 export function createGroundNavigation({look,arrows="look",turnRate=1.6,tiltRate=1.2,
     sensitivity=.004,workKey=false,vrSpeed=.52}={}) {
-  let snapped=false;
+  let snapped=false, autoWalk=false, xHeld=false;
   function rotate(yaw,pitch){
     look.rotateYaw(yaw);
     look.rotatePitch(pitch);
     look.applyLook();
   }
   return {
-    reset(){snapped=false;},
+    reset(){snapped=autoWalk=xHeld=false;},
+    get autoWalk(){return autoWalk;},
     drag(dx,dy){rotate(-dx*sensitivity,-dy*sensitivity);},
     step({dt,keys,speed,sources=null,facing,blocked=false}){
-      if(blocked)return {x:0,z:0};
+      if(blocked){autoWalk=false;return {x:0,z:0};}
       if(sources){
+        autoWalk=false;
         const left=stickFromSources(sources,"left"),right=stickFromSources(sources,"right");
         if(Math.abs(right?.x)>.65&&!snapped){
           rotate(-Math.sign(right.x)*Math.PI/6,0);
@@ -48,7 +50,13 @@ export function createGroundNavigation({look,arrows="look",turnRate=1.6,tiltRate
         const dir=facing();
         return groundDelta(Math.atan2(-dir.x,-dir.z),x,y,dt*speed*vrSpeed/Math.max(1,Math.hypot(x,y)));
       }
-      const {x,y,turn,tilt}=surfaceAxes(keys,{arrows,pitch:!workKey});
+      const down=keyPredicate(keys);
+      const held=!!(down("X")||down("x")||down("KeyX"));
+      if(held&&!xHeld)autoWalk=!autoWalk;
+      xHeld=held;
+      if(down("S")||down("s")||down("KeyS")||down("Escape")||down("escape")||
+          (arrows==="move"&&(down("ArrowDown")||down("arrowdown"))))autoWalk=false;
+      const {x,y,turn,tilt}=surfaceAxes(keys,{arrows,pitch:!workKey,autoWalk});
       rotate(turn*dt*turnRate,tilt*dt*tiltRate);
       return groundDelta(look.getYaw(),x,y,dt*speed);
     }

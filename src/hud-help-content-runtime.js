@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import {navigationHelp,navigationProfile,navigationModes} from "./navigation/profiles.js";
 /**
  * Create shared help-content state helpers for HUD navigation profiles and default/override help entries.
  * @param {object} [options={}] Help-content runtime dependencies.
@@ -40,6 +41,7 @@ export function createHudHelpContentRuntime({
   function getDefaultHelpEntries() {
     const presenting = !!renderer?.xr?.isPresenting;
     const lines = [];
+    const policy = navigationModes.includes(navHelpProfile) && navigationProfile(navHelpProfile);
 
     if (presenting) {
       lines.push({ text: "VR Controls", color: textInfoColor });
@@ -50,7 +52,11 @@ export function createHudHelpContentRuntime({
       lines.push({ text: "", color: textDefaultColor });
       lines.push({ text: "Locomotion", color: textEmphasisColor });
 
-      if (navHelpProfile === "fly") {
+      lines.push({text:"- Hold title and push stick away / pull closer",color:textDefaultColor});
+      if (policy?.volume) {
+        lines.push({text:"- Left stick moves, right stick turns",color:textDefaultColor});
+        if(policy.roll)lines.push({text:"- Hold right grip and twist to roll",color:textInfoColor});
+      } else if (navHelpProfile === "fly") {
         lines.push({ text: "- Left stick: strafe + fly forward/back", color: textDefaultColor });
         lines.push({ text: "- Right stick: yaw + pitch", color: textDefaultColor });
         lines.push({ text: "- Movement is relative to view (includes pitch)", color: textDefaultColor });
@@ -63,7 +69,11 @@ export function createHudHelpContentRuntime({
     lines.push({ text: "Desktop Controls", color: textInfoColor });
     lines.push({ text: "", color: textDefaultColor });
 
-    if (navHelpProfile === "fly") {
+    if (policy) {
+      for (const [key, action] of navigationHelp(policy)) {
+        lines.push({text:key+" = "+action,color:textDefaultColor});
+      }
+    } else if (navHelpProfile === "fly") {
       lines.push({ text: "- Mouse drag = look", color: textDefaultColor });
       lines.push({ text: "- WASD = move", color: textDefaultColor });
       lines.push({ text: "- Shift = faster (if enabled)", color: textDefaultColor });
