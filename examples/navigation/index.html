@@ -14,6 +14,11 @@
 <section id="depth" hidden>
 <label for="distance">Panel depth &nbsp; <output id="meters"></output></label>
 <input id="distance" type="range" min="1.75" max="8" step=".05" value="4.2">
+<label for="angle">Panel bearing &nbsp; <output id="bearing"></output></label>
+<input id="angle" type="range" min="-150" max="150" step="5" value="20">
+<label for="lean">Lean left / right</label>
+<input id="lean" type="range" min="-.6" max=".6" step=".02" value="0">
+<label><input id="face" type="checkbox"> Face tracked eyes (preview)</label>
 <p>In VR, hold the trigger on a title bar. Push either stick forward to send the panel away. Pull back to bring it closer. Release the trigger to place it.</p>
 </section>
 <dl id="keys"></dl>

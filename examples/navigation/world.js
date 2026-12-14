@@ -67,7 +67,7 @@ export function createWorld(scene,id) {
     }
     mesh(new T.IcosahedronGeometry(.6,2),0xfada77,0,1.6,0);
   } else if(id==="flight"){
-    for(let i=0;i<20;i++) mesh(new T.TorusGeometry(2,.09,12,64),i%2?0x7dfada:0xffbf64,
+    for(let i=0;i<100;i++) mesh(new T.TorusGeometry(2,.09,12,64),i%2?0x7dfada:0xffbf64,
       2*Math.sin(i*.8),1.6+Math.sin(i)*2,-7*i);
   } else {
     box(0,1.6,0,6,3,.18,0x154960);

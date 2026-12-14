@@ -34,7 +34,7 @@ test("a fit follows the pane when it changes shape", () => {
 
 test("board movement and zoom follow yaw without lifting the target",()=>{
   const {controls}=view(800,600,{flatPlane:"xz",board:true,pitchRad:-1,yawRad:Math.PI/2});
-  controls.travelKey({code:"KeyW",preventDefault(){}});
+  controls.travelKey({code:"KeyT",preventDefault(){}});
   controls.updateTravel(.05);
   assert.ok(controls.getTarget().x<0);
   assert.ok(Math.abs(controls.getTarget().z)<1e-8);
@@ -47,6 +47,28 @@ test("board movement and zoom follow yaw without lifting the target",()=>{
   controls.dispose();
 });
 
+for(const mode of [{board:true},{profile:"document"}]){
+  test("auto zoom respects the limit and reverse in "+JSON.stringify(mode),()=>{
+    const {controls}=view(800,600,mode);
+    const press=(code,repeat=false)=>controls.travelKey({code,repeat,preventDefault(){}});
+    controls.setDistance(2);
+    const target=controls.cloneTarget();
+    press("KeyX");press("KeyX",true);
+    controls.updateTravel(.05);
+    assert.ok(controls.getDistance()<2);
+    for(let i=0;i<20;i++)controls.updateTravel(.05);
+    assert.equal(controls.getDistance(),1);
+    controls.setDistance(2);
+    controls.updateTravel(.05);
+    assert.equal(controls.getDistance(),2);
+    press("KeyX");press("KeyS");
+    controls.updateTravel(.05);
+    assert.ok(controls.getDistance()>2);
+    assert.deepEqual(controls.getTarget(),target);
+    controls.dispose();
+  });
+}
+
 test("editor boards reserve Shift selection and move in screen axes",()=>{
   let angle=0;
   const {controls}=view(800,600,{pitchRad:0,onBoardTurn:d=>angle+=d});
@@ -55,7 +77,7 @@ test("editor boards reserve Shift selection and move in screen axes",()=>{
   assert.equal(controls.turnBackground({...mouse,button:2}),null);
   controls.turnBackground(mouse)({...mouse,clientX:200});
   assert.equal(angle,35);
-  controls.travelKey({code:"KeyW",preventDefault(){}});
+  controls.travelKey({code:"KeyT",preventDefault(){}});
   controls.updateTravel(.05);
   assert.ok(controls.getTarget().y>0);
   assert.equal(controls.getTarget().z,0);

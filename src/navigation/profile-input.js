@@ -13,8 +13,9 @@ export function bindProfileInput({element,profile:p,enabled=()=>true,home,select
   const drag=bindSurfaceDrag({element,enabled,tap:select,
     rotate(x,y){if(p.drag){dx+=x;dy+=y;}},
     pan:p.pan ? (x,y)=>{px+=x;py+=y;} : undefined,
-    zoom:p.zoom ? factor=>{wheel+=Math.log(factor);} : undefined});
+    zoom:p.zoom ? factor=>{auto=false;wheel+=Math.log(factor);} : undefined});
   on(host,"blur",clear);
+  on(host,"focusin",clear);
   on(host,"keydown",e=>{
     if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||!enabled()||
       e.target?.closest?.("input,textarea,select,[contenteditable=true]"))return;
@@ -23,7 +24,7 @@ export function bindProfileInput({element,profile:p,enabled=()=>true,home,select
     if(k==="Home"){e.preventDefault();clear();home?.();return;}
     if(k==="KeyX"&&p.autoWalk){if(!e.repeat)auto=!auto;e.preventDefault();return;}
     if(k==="KeyS")auto=false;
-    if(!/^Key[WASD]$|^Shift/.test(k)&&!(p.volume&&/^Key[TG]$/.test(k))&&
+    if(!/^Key[WASD]$|^Shift/.test(k)&&!((p.volume||p.travel==="pan")&&/^Key[TG]$/.test(k))&&
         !(p.drag&&/^Key[QERF]$/.test(k))&&!(p.roll&&/^Key[ZC]$/.test(k)))return;
     held.add(k);e.preventDefault();
   });
@@ -53,5 +54,5 @@ export function bindProfileInput({element,profile:p,enabled=()=>true,home,select
     dx=dy=px=py=wheel=0;
     return result;
   }
-  return {read,reset:clear,dispose(){clear();drag();for(const remove of bindings)remove();}};
+  return {read,reset:clear,stopAuto(){auto=false;},dispose(){clear();drag();for(const remove of bindings)remove();}};
 }

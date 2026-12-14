@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as T from "../../node_modules/three/build/three.module.js";
 import {createSceneRig} from "../../src/rig.js";
-import {navigationModes,navigationProfile,navigationHelp,approachSpeed} from "../../src/navigation/profiles.js";
+import {navigationModes,navigationProfile,navigationHelp,approachSpeed,flightSpeed} from "../../src/navigation/profiles.js";
 import {bindProfileInput} from "../../src/navigation/profile-input.js";
 import {createNavigationInstruments} from "../../src/navigation/instruments.js";
 import {createWorld} from "./world.js";
 
 const exercises={
-  document:["Keep the page level","Drag the background with the left button. The cards stay level. Use right drag to pan, then select a card."],
-  board:["Inspect the village","Orbit with left drag. Pan to a house with right drag. Use the wheel to move closer."],
+  document:["Keep the page level","Press W to zoom in and S to zoom out. X toggles continuous zoom. Pan with A/D and T/G or right drag. The cards stay level."],
+  board:["Inspect the village","Orbit with left drag. Pan to a house with A/D and T/G. Zoom with W/S or the wheel. X toggles continuous zoom."],
   ground:["Stay on the road","Look up and press W. You stay on the ground. Toggle X to keep walking and hold Shift to go faster."],
   upright:["Keep the horizon level","Look around the corners of the console, then back at its center. Look up and press W to climb."],
   spatial:["Fly around the network","Look straight up and continue past vertical. Roll with Z/C. Compare the labels with the grid."],
-  flight:["Fly through the gates","Hold W from rest. Reset and try again with Shift. You reach cruising speed sooner. Try turning while banked."],
+  flight:["Fly through the gates","Hold W to cruise at 8 m/s. Keep Shift down to accelerate to 32 m/s. Release Shift to ease back to cruise. Try X for continuous flight."],
   vehicle:["Look out the side","Hold W and steer with A/D. Look sideways with left drag. Watch the camera and rig headings separate."],
   follow:["Follow the car","Orbit the moving car. Bring it closer with W. Pan off center and use Home to restore the chase view."],
-  shell:["Scene, HUD and VR shell","The console stays in the world. The instruments follow your eyes. Left drag turns your head within the rig. Q/E turns the whole rig. Move with W and compare all three layers."]
+  shell:["Scene, HUD and VR shell","The console stays in the world. The instruments follow your eyes. Park the panel 90° right. Left drag to look right and find it. Q/E turns the rig and shell together. Lean and compare the two panel facings."]
 };
 const el=id=>document.getElementById(id),canvas=document.querySelector("canvas");
 const renderer=new T.WebGLRenderer({canvas,antialias:true});
@@ -32,13 +32,15 @@ function reset(){
   input.reset();time=steer=speed=0;offset.set(0,0,0);target.set(0,0,0);
   range=id==="board"?17:id==="follow"?7:8;
   rig.player.position.set(0,1.6,7);
+  camera.position.set(0,0,0);el("lean").value="0";
   camera.rotation.set(0,0,0,"YXZ");
   look.setQuaternion(new T.Quaternion());
   if(p.drag==="orbit")look.setPitch(id==="board"?-.68:-.24);
-  depth.value="4.2";showDepth();el("status").textContent="";
+  el("angle").value="20";el("face").checked=false;depth.value="4.2";showDepth();el("status").textContent="";
   lastHud=-Infinity;
 }
-function showDepth(){el("meters").value=Number(depth.value).toFixed(2)+" m";}
+el("angle").oninput=showDepth;
+function showDepth(){el("bearing").value=el("angle").value+"°";el("meters").value=Number(depth.value).toFixed(2)+" m";}
 depth.oninput=showDepth;
 function select(event){
   const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
@@ -83,6 +85,7 @@ new ResizeObserver(resize).observe(canvas);resize();
 function update(dt,c){
   const pos=rig.player.position,before=pos.clone(),pace=c.fast?6:3;
   if(id==="shell"){
+    camera.position.x=Number(el("lean").value);
     camera.rotation.y+=c.headYaw;camera.rotation.x=clamp(camera.rotation.x+c.headPitch,-1.55,1.55);
     look.rotateYaw(c.yaw-c.headYaw);look.rotatePitch(c.pitch-c.headPitch);
   }else{
@@ -93,13 +96,14 @@ function update(dt,c){
   const q=look.getQuaternion();
   const pan=new T.Vector3(-c.px,c.py,0).multiplyScalar(1.15*range/canvas.clientHeight).applyQuaternion(q);
   if(p.zoom){
-    range=clamp(range*Math.exp(-c.wheel-(id==="follow"?c.y*pace*dt*.4:0)),2,42);
+    range=clamp(range*Math.exp(-c.wheel-c.y*pace*dt*.4),2,42);
+    if(range===2&&c.auto){input.stopAuto();c.auto=false;}
     if(id==="follow"){
       time+=dt;world.subject.position.z=12-Math.abs((time*3+12)%48-24);
       world.subject.rotation.y=(time+4)%16<8?Math.PI:0;
       target.copy(world.subject.position);target.y=1;
     }
-    const shift=new T.Vector3(c.x,id==="document"?c.y:0,id==="board"?-c.y:0)
+    const shift=new T.Vector3(c.x,id==="document"?c.z:0,id==="board"?-c.z:0)
       .multiplyScalar(pace*dt*range*.2).applyAxisAngle(new T.Vector3(0,1,0),look.getYaw());
     if(id==="board"){pan.y=0;}
     offset.add(shift).add(pan);
@@ -116,13 +120,15 @@ function update(dt,c){
     rig.playerYaw.rotation.x=rig.playerYaw.rotation.z=0;
   }else{
     const v=new T.Vector3(c.x,c.z,-c.y);
-    speed=p.acceleration?approachSpeed(speed,v.length()?8:0,4,dt,c.fast):pace;
+    speed=id==="flight" ? (v.length()?flightSpeed(speed,8,dt,c.fast):0) : pace;
     if(id==="ground")v.applyAxisAngle(new T.Vector3(0,1,0),look.getYaw());
     else v.applyQuaternion(q);
     pos.addScaledVector(v,speed*dt).add(pan);
     if(world.panel){
-      world.panel.position.set(.32,.04,-1).normalize().multiplyScalar(Number(depth.value)).applyQuaternion(q).add(pos);
-      world.panel.quaternion.copy(q);
+      const angle=T.MathUtils.degToRad(Number(el("angle").value));
+      world.panel.position.set(Math.sin(angle),0,-Math.cos(angle)).multiplyScalar(Number(depth.value)).applyQuaternion(q).add(pos);
+      world.panel.up.set(0,1,0).applyQuaternion(q);
+      world.panel.lookAt(el("face").checked?camera.getWorldPosition(target):pos);
     }
   }
   return dt?pos.distanceTo(before)/dt:0;
@@ -134,7 +140,7 @@ renderer.setAnimationLoop(now=>{
   if(now-lastHud>50){
     const a=hud.update({profile:p,rig:rig.playerYaw,autoWalk:c?.auto,speed:velocity,range,scale:8/range,
       depth:id==="shell"?Number(depth.value):undefined});
-    canvas.dataset.pose=JSON.stringify({position:rig.player.position.toArray(),pitch:a.pitch,roll:a.roll,heading:a.heading,range,auto:!!c?.auto});
+    canvas.dataset.pose=JSON.stringify({position:rig.player.position.toArray(),pitch:a.pitch,roll:a.roll,heading:a.heading,range,speed,eye:camera.getWorldPosition(new T.Vector3()).toArray(),panel:world.panel?.position.toArray(),facing:world.panel?.quaternion.toArray(),auto:!!c?.auto});
     lastHud=now;
   }
   renderer.render(scene,camera);

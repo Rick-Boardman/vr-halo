@@ -92,7 +92,7 @@ export function createPerspectiveOrbitViewport({
   canvasHost.appendChild(renderer.domElement);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  const travel = board ? createKeyboardTravel({arrows:true,rotation:true,enabled:()=>
+  const travel = board ? createKeyboardTravel({arrows:true,rotation:true,zoom:true,enabled:()=>
     controls.enabled && !renderer.xr.isPresenting && !document.querySelector("dialog[open]") && !board.blocked?.()}) : null;
   if(board){
     controls.screenSpacePanning=false;
@@ -103,10 +103,17 @@ export function createPerspectiveOrbitViewport({
     if(!travel)return false;
     const dt=Math.min(delta,.06);
     const {turn,tilt}=travel.rotation();
+    const zoom=travel.readZoom();
+    if(zoom && controls.enableZoom){
+      const factor=Math.exp(-Math.abs(zoom)*dt);
+      if(zoom>0)controls.dollyIn(factor);
+      else controls.dollyOut(factor);
+      if(controls.getDistance()<=controls.minDistance+1e-6)travel.stopZoom();
+    }
     if(turn)controls.rotateLeft(-turn*dt*1.6);
     if(tilt)controls.rotateUp(-tilt*dt*1.2);
     const moved=travel.pan(camera,controls.target,controls.getDistance()*(board.speed??.7)*dt);
-    return Boolean(moved||turn||tilt);
+    return Boolean(moved||turn||tilt||zoom);
   }
   // OrbitControls exchanges rotate and pan at pointerdown when a modifier is held.
   // Compensate before it chooses a gesture, without changing the keyboard event.
@@ -118,8 +125,10 @@ export function createPerspectiveOrbitViewport({
     buttons.RIGHT = swap ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
   };
   renderer.domElement.addEventListener("pointerdown", onPress, true);
+  if(travel)renderer.domElement.addEventListener("wheel",travel.stopZoom,true);
   const dispose = controls.dispose.bind(controls);
   controls.dispose = () => {
+    if(travel)renderer.domElement.removeEventListener("wheel",travel.stopZoom,true);
     travel?.dispose();
     renderer.domElement.removeEventListener("pointerdown", onPress, true);
     dispose();

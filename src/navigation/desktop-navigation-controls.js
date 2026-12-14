@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { approachSpeed, controllerAxes } from "./profiles.js"
+import { flightSpeed, controllerAxes } from "./profiles.js"
 const NAV_KEYS = new Set(["W", "A", "S", "D", "Q", "E", "R", "F", "Z", "C", "T", "G", "X"])
 
 import { createDomListenerRegistry } from "./dom-listener-registry.js"
@@ -318,8 +318,8 @@ class DesktopNavigationControls {
     }
 
     let speed = this._baseSpeed * (shift ? this._fastMultiplier : 1)
-    if (this._policy?.acceleration) {
-      this._thrust = approachSpeed(this._thrust, this._baseSpeed, this._baseSpeed, dt, shift)
+    if (this._policy?.id === "flight") {
+      this._thrust = flightSpeed(this._thrust, this._baseSpeed, dt, shift, this._policy.boostLimit)
       speed = this._thrust
     } else if (this._speedRampEnabled) {
       if (shift) {

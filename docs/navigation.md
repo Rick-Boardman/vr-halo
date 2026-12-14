@@ -9,8 +9,8 @@ or shows the camera display. Switch environments to compare the same gesture.
 
 | Environment | W/S and A/D | Left drag | Right drag | Wheel | Z/C |
 | --- | --- | --- | --- | --- | --- |
-| Document | Pan the page | Reserved for content | Pan | Zoom | Off |
-| Strategy board | Pan over terrain | Orbit the target | Pan | Zoom | Off |
+| Document | Zoom and pan sideways | Reserved for content | Pan | Zoom | Off |
+| Strategy board | Zoom and pan sideways | Orbit the target | Pan | Zoom | Off |
 | Grounded | Walk and sidestep | Look | Off | Off | Off |
 | Upright spatial | Travel along the view and strafe | Look | Strafe | Off | Off |
 | Unrestricted spatial | Travel along the view and strafe | Look through vertical | Strafe | Off | Roll |
@@ -18,12 +18,18 @@ or shows the camera display. Switch environments to compare the same gesture.
 | Vehicle | Drive and steer | Look independently | Off | Off | Off |
 | Follow | Change distance and pan sideways | Orbit the subject | Offset the target | Distance | Off |
 
-- **Shift** speeds up movement. In flight and vehicle exercises it increases
-  acceleration. Compare the time to reach cruising speed from rest. Top speed
-  stays the same. In the vehicle exercise release W to coast to a stop.
+- **Document and Strategy board** use W to zoom in and S to zoom out.
+  Keys zoom around the center. The wheel can zoom around the pointer.
+  Pan sideways with A/D and up or down the page or terrain with T/G.
+  Press X for continuous zoom in. X again, S, the wheel or the near limit
+  ends auto-zoom. Hold Shift to zoom or pan faster.
+- **Shift** speeds up travel. In True flight hold W or toggle X, then hold
+  Shift to accelerate continuously from 8 to 32 m/s in the playground.
+  Release Shift to ease back to cruise. Stop directional input to stop.
+  In Vehicle, Shift gets you to the same top speed sooner. Release W to coast.
 - **X** toggles continuous forward travel in Grounded and the three flying
   views. You can still steer. Press X again, S or Escape to stop. Leaving the
-  window cancels travel. It cannot start a vehicle or pan a document.
+  window cancels travel. X is off in Vehicle and Follow.
 - **Q/E** turn horizontally (yaw). **R/F** look up or down (pitch).
   Both pairs control orbit in board and follow views. Documents disable them.
   **Z/C** bank around the forward axis (roll) only in unrestricted space and flight.
@@ -75,9 +81,22 @@ rig. A standard gamepad has no tracked position.
 Open the VR shell simulator. The console is a **scene** object at a fixed
 location. The instrument strip is a **desktop HUD** at a fixed place on
 your screen. The blue window represents a **VR HUD** on a shell centered
-on the rig. Left drag to turn your head. The window can leave your field
-of view while the instruments stay visible. Turn the rig with Q/E and move
-with W. The shell travels with you while the console stays behind.
+around your initial head position in the rig. Try this experiment.
+
+1. Set Panel bearing to +90°. You have parked it to your right.
+   Left drag to look right and find it. Look forward again and it stays
+   to your right, out of sight. Q/E rotates your whole rig, including the
+   shell. W moves the rig and shell past the console.
+2. Reset and bring the panel near. Lean left and right. The camera moves
+   inside the rig and the panel stays put. Its face points toward the
+   shell center like a billboard. Turning your head never summons it.
+3. Try **Face tracked eyes**. This simulator preview aims the face toward
+   your current eye position instead. Only the angle changes. The panel
+   keeps its bearing and depth. Compare while leaning at near and far depths.
+
+The headset supplies a tracked pose relative to the rig. The camera combines
+both transforms for the view, with a separate image for each eye. A panel's
+location on the shell and the direction its surface faces are independent.
 
 Move the depth slider. The panel changes distance without moving you,
 resizing the window or zooming the world. The simulator uses 1.75–8 m for
@@ -105,6 +124,8 @@ options can vary. The playground is a desktop and gamepad simulator.
 Choose one owner for input on each surface. Pass `profile: "upright"`,
 `"spatial"` or `"flight"` to `createSceneHudBootstrap` (also accepted
 in navigationOptions). This sets pitch, right drag, roll, XR and Help.
+For flight, navigationOptions.boostLimit sets the maximum speed as a
+multiple of cruise (default 4, minimum 1). It applies to desktop and gamepad.
 Home restores the original rig pose or calls navigationOptions.reset.
 Use `profile: "document"` on createFlatSceneViewportControls and forward
 unclaimed travelKey events. Use board: true for terrain, createGroundNavigation
