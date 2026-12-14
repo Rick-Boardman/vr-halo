@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import {documentOffset,documentLimit} from "./profiles.js";
 import { createKeyboardTravel } from "../input/travel.js";
 import { createDomListenerRegistry } from "./dom-listener-registry.js";
 
@@ -54,7 +55,7 @@ export function createFlatSceneViewportControls({
   distance = DEFAULT_DISTANCE,
   minDistance = DEFAULT_MIN_DISTANCE,
   maxDistance = DEFAULT_MAX_DISTANCE,
-  pitchRad = DEFAULT_PITCH_RAD,
+  pitchRad,
   yawRad = DEFAULT_YAW_RAD,
   flatPlane = DEFAULT_FLAT_PLANE,
   lockViewAngles = false,
@@ -91,7 +92,7 @@ export function createFlatSceneViewportControls({
 
   let currentDistance = clampDistance(distance, minDistance, maxDistance);
   let currentYaw = Number.isFinite(yawRad) ? Number(yawRad) : DEFAULT_YAW_RAD;
-  let currentPitch = Number.isFinite(pitchRad) ? Number(pitchRad) : DEFAULT_PITCH_RAD;
+  let currentPitch = Number.isFinite(pitchRad) ? Number(pitchRad) : profile==="document" ? 0 : DEFAULT_PITCH_RAD;
   let activePointerId = null;
   let activePointerMode = null;
   let lastPointerPoint = { x: 0, y: 0 };
@@ -145,9 +146,18 @@ export function createFlatSceneViewportControls({
   }
 
   // Editors route keydown after their text fields have first refusal.
-  const editor = profile === "document" || !!onBoardTurn;
+  const page = profile === "document";
+  const editor = page || !!onBoardTurn;
+  function lookAcrossPage(yaw,pitch){
+    const limit=a=>Math.max(-documentLimit,Math.min(documentLimit,a));
+    const nextYaw=limit(currentYaw+yaw),nextPitch=limit(currentPitch+pitch);
+    target.add(documentOffset(panScratch,currentYaw,currentPitch,currentDistance));
+    target.sub(documentOffset(panScratch,nextYaw,nextPitch,currentDistance));
+    setViewAngles(nextYaw,nextPitch);
+    notifyInteraction();
+  }
   const travel = editor || board ? createKeyboardTravel({manualPress:editor,zoom:true,
-    arrows:!!board?.arrows,rotation:!!board&&!lockViewAngles,
+    arrows:!!board?.arrows,rotation:(!!board||page)&&!lockViewAngles,
     enabled:()=>!renderer.xr?.isPresenting && !isBlocked?.() && !globalThis.document?.querySelector?.("dialog[open]")}) : null;
   function updateTravel(dt,panX=0,panY=0) {
     if(!travel)return;
@@ -165,24 +175,38 @@ export function createFlatSceneViewportControls({
       if(turn||tilt)setViewAngles(currentYaw+turn*step*1.6,Math.min(-.42,Math.max(-1.55,currentPitch+tilt*step*1.2)));
       const speed=currentDistance*.65*step;
       target.addScaledVector(getFlatRightVector(),(x+panX)*speed);
-      target.addScaledVector(getFlatForwardVector(),(y+panY)*speed);
+      target.addScaledVector(getFlatForwardVector(),(y*-Math.sin(currentPitch)+panY)*speed);
+      target.y+=y*Math.cos(currentPitch)*speed;
       applyCameraTransform();
       notifyInteraction();
       return;
     }
+    if(page){
+      const {turn,tilt}=travel.rotation();
+      const dtStep=Math.min(dt,.06);
+      if(turn||tilt)lookAcrossPage(turn*dtStep*1.6,tilt*dtStep*1.4);
+    }
     const {x,y}=travel.read();
     if(!x && !y)return;
     const step=currentDistance*.7*Math.min(dt,.06);
-    target.addScaledVector(getScreenRightVector(),x*step);
-    target.addScaledVector(getScreenUpVector(),y*step);
+    if(page){target.x+=x*step;target.y+=y*step;}
+    else{
+      target.addScaledVector(getScreenRightVector(),x*step);
+      target.addScaledVector(getScreenUpVector(),y*step);
+    }
     applyCameraTransform();
     notifyInteraction();
   }
   function turnBackground(event) {
-    if(profile==="document" || !onBoardTurn || event.pointerType!=="mouse" || event.button!==0 || event.shiftKey)return null;
-    let last=event.clientX, remainder=0;
+    if(lockViewAngles || (!page && !onBoardTurn) || event.pointerType!=="mouse" || event.button!==0 || event.shiftKey)return null;
+    let last=event.clientX, lastY=event.clientY, remainder=0;
     return (move)=>{
       if(move.pointerId!==event.pointerId)return;
+      if(page){
+        lookAcrossPage((last-move.clientX)*.005,(lastY-move.clientY)*.005);
+        last=move.clientX;lastY=move.clientY;
+        return;
+      }
       remainder+=(move.clientX-last)*.35;
       last=move.clientX;
       const degrees=Math.trunc(remainder);
@@ -197,6 +221,11 @@ export function createFlatSceneViewportControls({
   }
 
   function applyCameraTransform() {
+    if(page){
+      documentOffset(rig.player.position,currentYaw,currentPitch,currentDistance).add(target);
+      updateLook();
+      return;
+    }
     const cosPitch = Math.cos(currentPitch);
     rig.player.position.set(
       target.x + Math.sin(currentYaw) * cosPitch * currentDistance,
@@ -228,7 +257,9 @@ export function createFlatSceneViewportControls({
     const worldDx = (Number(dx) / viewWidthPx) * viewWidthWorld;
     const worldDy = (Number(dy) / viewHeightPx) * viewHeightWorld;
 
-    if(board){
+    if(page){
+      panScratch.set(-worldDx,worldDy,0);
+    } else if(board){
       panScratch.copy(getFlatRightVector()).multiplyScalar(-worldDx);
       panScratch.addScaledVector(getFlatForwardVector(),worldDy/Math.max(.1,-Math.sin(currentPitch)));
     } else if (camera?.getWorldQuaternion) {
@@ -269,6 +300,16 @@ export function createFlatSceneViewportControls({
     const shiftUp = (offsetY / viewHeightPx) * (beforeHeightWorld - afterHeightWorld);
     if (Math.abs(shiftRight) <= 1e-6 && Math.abs(shiftUp) <= 1e-6) return;
 
+    if(page){
+      const x=offsetX*beforeWidthWorld/viewWidthPx;
+      const y=-offsetY*beforeHeightWorld/viewHeightPx;
+      const ray=panScratch.set(x,y,-previousDistance).applyQuaternion(camera.getWorldQuaternion(cameraQuatScratch));
+      if(ray.z<-.001){
+        ray.multiplyScalar((previousDistance-nextDistance)/-ray.z);
+        target.add(ray).add(documentOffset(rightScratch,currentYaw,currentPitch,previousDistance-nextDistance));
+      }
+      return;
+    }
     if(board){
       // Intersect the cursor ray with the board plane, keeping its height fixed.
       const depth=-Math.sin(currentPitch);
@@ -514,6 +555,7 @@ export function createFlatSceneViewportControls({
    */
   function fitBounds(box, { padding = 1.24, minDistance: fitMin = minDistance, maxDistance: fitMax = maxDistance, shiftX = 0 } = {}) {
     if (!box?.getCenter || !box?.getSize || box?.isEmpty?.()) return;
+    if(page&&!lockViewAngles){currentYaw=0;currentPitch=0;}
     fittedBox.copy(box);
     fitted = { padding, fitMin, fitMax, shiftX: Number(shiftX) || 0 };
     fittedSize = `${dom.clientWidth}x${dom.clientHeight}`;

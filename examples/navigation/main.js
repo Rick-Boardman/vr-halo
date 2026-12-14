@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as T from "../../node_modules/three/build/three.module.js";
 import {createSceneRig} from "../../src/rig.js";
-import {navigationModes,navigationProfile,navigationHelp,approachSpeed,flightSpeed} from "../../src/navigation/profiles.js";
+import {navigationModes,navigationProfile,navigationHelp,documentOffset,documentLimit,approachSpeed,flightSpeed} from "../../src/navigation/profiles.js";
 import {bindProfileInput} from "../../src/navigation/profile-input.js";
 import {createNavigationInstruments} from "../../src/navigation/instruments.js";
 import {createWorld} from "./world.js";
 
 const exercises={
-  document:["Keep the page level","Press W to zoom in and S to zoom out. X toggles continuous zoom. Pan with A/D and T/G or right drag. The cards stay level."],
-  board:["Inspect the village","Orbit with left drag. Pan to a house with A/D and T/G. Zoom with W/S or the wheel. X toggles continuous zoom."],
+  document:["Look across the page","Turn with Q/E or left drag. Aim at a card and zoom toward it with W or X. S backs away. Right drag pans. Home resets the view."],
+  board:["Inspect the village","Orbit with left drag. Tilt the view. T/G now move along the camera’s up and down axis. Zoom with W/S or the wheel. X toggles continuous zoom."],
   ground:["Stay on the road","Look up and press W. You stay on the ground. Toggle X to keep walking and hold Shift to go faster."],
   upright:["Keep the horizon level","Look around the corners of the console, then back at its center. Look up and press W to climb."],
   spatial:["Fly around the network","Look straight up and continue past vertical. Roll with Z/C. Compare the labels with the grid."],
   flight:["Fly through the gates","Hold W to cruise at 8 m/s. Keep Shift down to accelerate to 32 m/s. Release Shift to ease back to cruise. Try X for continuous flight."],
-  vehicle:["Look out the side","Hold W and steer with A/D. Look sideways with left drag. Watch the camera and rig headings separate."],
+  vehicle:["Look out the side","Toggle X to drive forward and steer with A/D. S cancels and reverses. Look sideways with left drag. Watch the camera and rig headings separate."],
   follow:["Follow the car","Orbit the moving car. Bring it closer with W. Pan off center and use Home to restore the chase view."],
   shell:["Scene, HUD and VR shell","The console stays in the world. The instruments follow your eyes. Park the panel 90° right. Left drag to look right and find it. Q/E turns the rig and shell together. Lean and compare the two panel facings."]
 };
@@ -84,7 +84,13 @@ new ResizeObserver(resize).observe(canvas);resize();
 
 function update(dt,c){
   const pos=rig.player.position,before=pos.clone(),pace=c.fast?6:3;
-  if(id==="shell"){
+  if(id==="document"){
+    const d=new T.Vector3();
+    offset.add(documentOffset(d,look.getYaw(),look.getPitch(),range));
+    look.setYaw(clamp(look.getYaw()+c.yaw,-documentLimit,documentLimit));
+    look.setPitch(clamp(look.getPitch()+c.pitch,-documentLimit,documentLimit));
+    offset.sub(documentOffset(d,look.getYaw(),look.getPitch(),range));
+  }else if(id==="shell"){
     camera.position.x=Number(el("lean").value);
     camera.rotation.y+=c.headYaw;camera.rotation.x=clamp(camera.rotation.x+c.headPitch,-1.55,1.55);
     look.rotateYaw(c.yaw-c.headYaw);look.rotatePitch(c.pitch-c.headPitch);
@@ -103,12 +109,18 @@ function update(dt,c){
       world.subject.rotation.y=(time+4)%16<8?Math.PI:0;
       target.copy(world.subject.position);target.y=1;
     }
-    const shift=new T.Vector3(c.x,id==="document"?c.z:0,id==="board"?-c.z:0)
-      .multiplyScalar(pace*dt*range*.2).applyAxisAngle(new T.Vector3(0,1,0),look.getYaw());
-    if(id==="board"){pan.y=0;}
+    const shift=new T.Vector3(c.x,c.z,0).multiplyScalar(pace*dt*range*.2);
+    if(id==="document"){
+      pan.set(-c.px,c.py,0).multiplyScalar(1.15*range/canvas.clientHeight);
+      target.y=1.6;
+      documentOffset(pos,look.getYaw(),look.getPitch(),range);
+    }else{
+      shift.applyQuaternion(q);
+      if(id==="board")pan.y=0;
+      pos.set(0,0,range).applyQuaternion(q);
+    }
     offset.add(shift).add(pan);
-    if(id==="document")target.y=1.6;
-    pos.set(0,0,range).applyQuaternion(q).add(target).add(offset);
+    pos.add(target).add(offset);
   }else if(id==="vehicle"){
     speed=approachSpeed(speed,c.y*9,3,dt,c.fast);
     steer-=c.x*dt*1.4;

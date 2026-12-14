@@ -24,12 +24,17 @@ try {
     const end=await pose();
     console.log(mode,end.heading,end.roll,end.position);
     assert.notDeepEqual(initial.position,end.position);
-    if(mode==="document")assert.equal(end.heading,0);
+    if(mode==="document")assert.notEqual(end.heading,0);
     if(mode==="ground")assert.equal(end.position[1],initial.position[1]);
     if(["spatial","flight"].includes(mode))assert.ok(Math.abs(end.roll)>.01);
     else assert.ok(Math.abs(end.roll)<.001);
     await page.keyboard.press("x");await page.waitForTimeout(200);
-    assert.equal((await pose()).auto,!["vehicle","follow"].includes(mode));
+    assert.equal((await pose()).auto,mode!=="follow");
+    if(mode==="vehicle"){
+      assert.ok((await pose()).speed>0);
+      await page.keyboard.press("s");await page.waitForTimeout(200);
+      assert.equal((await pose()).auto,false);
+    }
     if(mode==="board"||mode==="document"){
       assert.ok(end.range<initial.range);
       assert.ok((await pose()).range<end.range);
@@ -41,6 +46,7 @@ try {
       const panned=await pose();
       assert.equal(panned.range,stopped.range);
       assert.notDeepEqual(panned.position,stopped.position);
+      if(mode==="board")assert.ok(panned.position[1]>stopped.position[1]);
     }
     if(mode==="flight"){
       await page.keyboard.down("Shift");
