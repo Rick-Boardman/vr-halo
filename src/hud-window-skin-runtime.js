@@ -293,15 +293,17 @@ export function loadHudWindowSkinTextures(THREE, basePath = "assets/hud/") {
  * load runs it once. three.js marks a copy of a texture for upload as it is made, so a copy made before the
  * image arrives warns "no image data found" every frame until then: copies wait for the image.
  */
-const hudTexturesLoading = new WeakMap();
+// Kept on the texture under a registered symbol, not in module state: this module is imported both with and
+// without a cache-busting query, and each import is its own instance. Texture.copy does not carry it.
+const HUD_TEXTURE_LOADING = Symbol.for("rb.halo.hudTextureLoading");
 
 function trackHudTextureLoad(loader, url) {
   const waiting = [];
   const texture = loader.load(url, (loaded) => {
-    hudTexturesLoading.delete(loaded);
+    delete loaded[HUD_TEXTURE_LOADING];
     for (const run of waiting.splice(0)) run(loaded);
   });
-  if (!texture.image) hudTexturesLoading.set(texture, waiting);
+  if (!texture.image) Object.defineProperty(texture, HUD_TEXTURE_LOADING, { value: waiting, configurable: true });
   return texture;
 }
 
@@ -311,7 +313,7 @@ function trackHudTextureLoad(loader, url) {
  * @returns {boolean} whether `run` has run.
  */
 export function whenHudTextureLoaded(texture, run) {
-  const waiting = texture ? hudTexturesLoading.get(texture) : null;
+  const waiting = texture?.[HUD_TEXTURE_LOADING];
   if (!texture?.image && waiting) {
     waiting.push(run);
     return false;
