@@ -48,11 +48,19 @@ export function createKeyboardTravel({ host=window, enabled=()=>true, arrows=fal
     const scale=travelPace(held,fast)/Math.max(1,Math.hypot(x,y));
     return {x:x*scale,y:y*scale};
   }
-  function pan(camera,target,distance,moveCamera=true){
+  function pan(camera,target,distance,moveCamera=true,screenSpace=false){
     const {x,y}=read();
     if(!x && !y)return false;
     camera.updateWorldMatrix?.(true,false);
     const m=camera.matrixWorld.elements;
+    if(screenSpace){
+      for(const point of moveCamera?[target,camera.position]:[target]){
+        point.x+=distance*(x*m[0]+y*m[4]);
+        point.y+=distance*(x*m[1]+y*m[5]);
+        point.z+=distance*(x*m[2]+y*m[6]);
+      }
+      return true;
+    }
     const scale=distance/(Math.hypot(m[0],m[2])||1);
     const dx=scale*(m[0]*x+m[2]*y), dz=scale*(m[2]*x-m[0]*y);
     target.x+=dx;target.z+=dz;

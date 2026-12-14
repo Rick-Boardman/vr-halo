@@ -112,7 +112,7 @@ export function createPerspectiveOrbitViewport({
     }
     if(turn)controls.rotateLeft(-turn*dt*1.6);
     if(tilt)controls.rotateUp(-tilt*dt*1.2);
-    const moved=travel.pan(camera,controls.target,controls.getDistance()*(board.speed??.7)*dt);
+    const moved=travel.pan(camera,controls.target,controls.getDistance()*(board.speed??.7)*dt,true,true);
     return Boolean(moved||turn||tilt||zoom);
   }
   // OrbitControls exchanges rotate and pan at pointerdown when a modifier is held.

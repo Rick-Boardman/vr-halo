@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Values describe available actions. Unsupported actions have no binding.
 const presets = {
-  document: ["Document", "pan", null, "scale"],
+  document: ["Document", "pan", "look", "scale"],
   board: ["Strategy board", "pan", "orbit", "scale"],
   ground: ["Grounded", "walk", "look", "compass"],
   upright: ["Upright spatial", "fly", "look", "compass"],
@@ -19,7 +19,7 @@ export function navigationProfile(id) {
   return Object.freeze({id,title,travel,drag,indicator,roll,volume,
     pan: volume || travel === "pan" || id === "follow",
     zoom: travel === "pan" || id === "follow",
-    autoWalk: volume || id === "ground" || travel === "pan",
+    autoWalk: id === "vehicle" || volume || id === "ground" || travel === "pan",
     acceleration: id === "flight" || id === "vehicle",
     pitchMode: id === "flight" ? "flight" : id === "spatial" ? "wrap" : "clamp"});
 }
@@ -28,14 +28,21 @@ export function navigationHelp(p) {
   return [
     ["W/S", {pan:"Zoom in / out",fly:"Forward / back",walk:"Walk / back",drive:"Drive / reverse",distance:"Closer / farther"}[p.travel]],
     ["A/D", p.travel==="drive" ? "Steer" : p.pan && !p.volume ? "Pan sideways" : "Strafe"],
-    ["T/G", p.travel==="pan" ? "Pan up / down" : p.volume && "Rise / descend"], ["Q/E", p.drag && "Turn"],
+    ["T/G", p.id==="board" ? "Strafe camera up / down" : p.travel==="pan" ? "Pan up / down" : p.volume && "Rise / descend"], ["Q/E", p.drag && "Turn"],
     ["R/F", p.drag && "Pitch"], ["Z/C", p.roll && "Roll"],
     ["Shift", p.acceleration ? "Accelerate faster" : "Move faster"],
-    ["X", p.travel==="pan" ? "Toggle auto-zoom" : p.autoWalk && "Toggle auto-walk"], ["Left drag", p.drag],
+    ["X", p.travel==="pan" ? "Toggle auto-zoom" : p.id==="vehicle" ? "Toggle auto-drive" : p.autoWalk && "Toggle auto-walk"], ["Left drag", p.drag],
     ["Right drag", p.pan && (p.volume ? "Strafe" : "Pan")],
     ["Wheel", p.zoom && "Zoom"], ["Home","Reset view"]
   ].filter(([,action])=>action);
 }
+
+// Keep a flat document in front of the viewer. The offset reaches the
+// point on the page under the center of the view at normal distance d.
+export function documentOffset(out,yaw,pitch,d){
+  return out.set(Math.tan(yaw)*d,-Math.tan(pitch)*d/Math.cos(yaw),d);
+}
+export const documentLimit=65*Math.PI/180;
 
 // Integrate toward a requested velocity with a bounded change per second.
 // Ground vehicles keep the same speed limit. Flight has a separate boost ceiling.

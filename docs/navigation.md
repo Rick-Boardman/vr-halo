@@ -9,7 +9,7 @@ or shows the camera display. Switch environments to compare the same gesture.
 
 | Environment | W/S and A/D | Left drag | Right drag | Wheel | Z/C |
 | --- | --- | --- | --- | --- | --- |
-| Document | Zoom and pan sideways | Reserved for content | Pan | Zoom | Off |
+| Document | Zoom and pan sideways | Look on empty space | Pan | Zoom | Off |
 | Strategy board | Zoom and pan sideways | Orbit the target | Pan | Zoom | Off |
 | Grounded | Walk and sidestep | Look | Off | Off | Off |
 | Upright spatial | Travel along the view and strafe | Look | Strafe | Off | Off |
@@ -20,7 +20,10 @@ or shows the camera display. Switch environments to compare the same gesture.
 
 - **Document and Strategy board** use W to zoom in and S to zoom out.
   Keys zoom around the center. The wheel can zoom around the pointer.
-  Pan sideways with A/D and up or down the page or terrain with T/G.
+  Pan sideways with A/D. T/G move up and down the page in Document.
+  On a strategy board T/G strafe along camera up and down. Look at a
+  shallow angle to lift or lower the camera and its target together.
+  When looking straight down, the same keys move across the terrain.
   Press X for continuous zoom in. X again, S, the wheel or the near limit
   ends auto-zoom. Hold Shift to zoom or pan faster.
 - **Shift** speeds up travel. In True flight hold W or toggle X, then hold
@@ -29,9 +32,14 @@ or shows the camera display. Switch environments to compare the same gesture.
   In Vehicle, Shift gets you to the same top speed sooner. Release W to coast.
 - **X** toggles continuous forward travel in Grounded and the three flying
   views. You can still steer. Press X again, S or Escape to stop. Leaving the
-  window cancels travel. X is off in Vehicle and Follow.
+  window cancels travel. In Vehicle, X holds forward throttle while you steer.
+  X again releases it to coast. S cancels and reverses. A vehicle with
+  separate brakes can cancel with its brake control. X is off in Follow.
 - **Q/E** turn horizontally (yaw). **R/F** look up or down (pitch).
-  Both pairs control orbit in board and follow views. Documents disable them.
+  Both pairs control orbit in board and follow views. In Document, look
+  left/right with Q/E and up/down with R/F or left drag on empty space.
+  Both angles stop at 65° from straight ahead to keep the graph in front.
+  Drag a card to edit its position. Shift-drag selects an area in editors.
   **Z/C** bank around the forward axis (roll) only in unrestricted space and flight.
   **T/G** move along local up/down in the three flying views.
 - Click to select a target. An interactive item gets the drag before the
@@ -46,7 +54,8 @@ or shows the camera display. Switch environments to compare the same gesture.
 
 ## Try these comparisons
 
-1. Try to turn the document. Pan to Review, click it and zoom. The page stays level.
+1. Look toward Review in Document, then press W. The card under the center
+   stays there as you approach. Reset to face the page squarely again.
 2. Orbit the village to see behind a house. The ground stays below you.
 3. Look up 30 degrees and press W on the road, then at the console. You walk
    along the ground in the first case and climb in the second.
@@ -128,7 +137,11 @@ For flight, navigationOptions.boostLimit sets the maximum speed as a
 multiple of cruise (default 4, minimum 1). It applies to desktop and gamepad.
 Home restores the original rig pose or calls navigationOptions.reset.
 Use `profile: "document"` on createFlatSceneViewportControls and forward
-unclaimed travelKey events. Use board: true for terrain, createGroundNavigation
+unclaimed travelKey events. Call turnBackground on an empty-space mouse press
+and forward moves to its returned handler after the drag threshold. Fit resets
+document look. Vehicle drivers with custom keys can call nextAutoDrive(active,event)
+from surface-navigation.js on keydown and clear the result on brake or blur.
+Use board: true for terrain, createGroundNavigation
 for collision-constrained walking and createFollowNavigation for mounted views.
 
 For custom simulations use navigationProfile(id), navigationHelp(profile)

@@ -69,10 +69,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.3.42:
+Pin the current tag, Halo v0.3.43:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.42
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.43
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable
@@ -170,7 +170,7 @@ Use `src/navigation/surface-navigation.js` for the following controls.
 For Three.js boards enable `board: true` in `createFlatSceneViewportControls`
 or `createPerspectiveOrbitViewport` and call `updateTravel(dt)` in seconds.
 The flat viewport also accepts analog pan axes after dt. Both support W/S zoom, X auto-zoom,
-A/D and T/G pan, Shift for speed, Q/E turn and R/F tilt. The orbit viewport accepts `board: {speed}`
+A/D and T/G strafe along the camera axes, Shift for speed, Q/E turn and R/F tilt. The orbit viewport accepts `board: {speed}`
 in distances per second. Dispose the viewport or orbit controls on teardown.
 
 For free spatial navigation use `profile: "flight"` in

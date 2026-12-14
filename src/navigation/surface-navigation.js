@@ -98,6 +98,16 @@ export function bindSurfaceDrag({element,enabled=()=>true,pan,rotate,tap,zoom,th
   return dispose;
 }
 
+/** A vehicle holds forward throttle until the driver takes over. */
+export function nextAutoDrive(active,event){
+  if(event.defaultPrevented||event.ctrlKey||event.altKey||event.metaKey||
+    event.target?.closest?.("input,textarea,select,[contenteditable=true]"))return active;
+  if(["KeyS","ArrowDown","Escape","Home"].includes(event.code))return false;
+  if(event.code!=="KeyX"||event.repeat)return active;
+  event.preventDefault();
+  return !active;
+}
+
 /** Accumulate view input between simulation frames for vehicle-mounted cameras. */
 export function createFollowNavigation({element,keys,enabled}){
   let dx=0,dy=0,panX=0,panY=0,zoom=0;

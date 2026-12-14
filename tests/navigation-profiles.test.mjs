@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import {createSceneRig} from "../src/rig.js";
 import {navigationProfile, navigationModes, navigationHelp, controllerAxes, approachSpeed, flightSpeed} from "../src/navigation/profiles.js";
-import {createGroundNavigation} from "../src/navigation/surface-navigation.js";
+import {createGroundNavigation,nextAutoDrive} from "../src/navigation/surface-navigation.js";
 import {bindProfileInput} from "../src/navigation/profile-input.js";
 
 test("help and controller capabilities agree across environments",()=>{
@@ -13,8 +13,8 @@ test("help and controller capabilities agree across environments",()=>{
     const axes=controllerAxes(p,{x:.4,y:-1},{x:.7,y:.9},{bank:.8});
     assert.equal(keys.includes("Z/C"),["flight","spatial"].includes(id));
     assert.equal(!!axes.roll,keys.includes("Z/C"));
-    assert.equal(!!axes.yaw,id!=="document");
-    assert.equal(keys.includes("X"),["document","board","ground","upright","spatial","flight"].includes(id));
+    assert.equal(!!axes.yaw,true);
+    assert.equal(keys.includes("X"),id!=="follow");
     assert.ok(keys.includes("Shift"));
   }
   assert.throws(()=>navigationProfile("typo"),RangeError);
@@ -42,6 +42,15 @@ test("vehicle shift changes acceleration without raising the cap",()=>{
   assert.ok(approachSpeed(0,6,2,.1,true)>approachSpeed(0,6,2,.1,false));
   for(const fast of [true,false])assert.equal(approachSpeed(5,6,2,1,fast),6);
 });
+test("auto-drive ignores repeat, shortcuts and typing and cancels on reverse",()=>{
+  const x={code:"KeyX",preventDefault(){}};
+  assert.equal(nextAutoDrive(false,x),true);
+  assert.equal(nextAutoDrive(true,{...x,repeat:true}),true);
+  assert.equal(nextAutoDrive(true,x),false);
+  assert.equal(nextAutoDrive(false,{...x,ctrlKey:true}),false);
+  assert.equal(nextAutoDrive(false,{...x,target:{closest:()=>true}}),false);
+  for(const code of ["KeyS","ArrowDown","Escape"])assert.equal(nextAutoDrive(true,{code}),false);
+});
 test("ground auto-walk toggles once, respects Shift, cancels on reverse and UI",()=>{
   const walk=createGroundNavigation({look:{getYaw:()=>0,rotateYaw(){},rotatePitch(){},applyLook(){}}});
   const step=(keys,blocked=false)=>walk.step({keys,dt:1,speed:1,blocked}).z+0;
@@ -49,17 +58,17 @@ test("ground auto-walk toggles once, respects Shift, cancels on reverse and UI",
   assert.equal(step({shift:true}),-2);assert.equal(step({s:true}),1);assert.equal(step({}),0);
   step({X:true});step({},true);assert.equal(step({}),0);
 });
-test("document rejects rotation, X respects focus, controller button edges fire once",()=>{
+test("document allows yaw and rejects roll, X respects focus, controller button edges fire once",()=>{
   const host=new EventTarget(),element=new EventTarget();
   let taps=0;
   const key=code=>host.dispatchEvent(Object.assign(new Event("keydown"),{code}));
   for(const id of ["document","upright"]){
     const input=bindProfileInput({element,host,profile:navigationProfile(id),select:()=>taps++,
-      gamepad:()=>({buttons:[{pressed:true}],axes:[0,0,1,0]})});
+      gamepad:()=>({buttons:[{pressed:true}],axes:[0,0,0,0]})});
     key("KeyX");key("KeyZ");key("KeyQ");
     const read=input.read(.1);
     assert.equal(read.auto,true);assert.equal(read.roll,0);
-    if(id==="document")assert.equal(read.yaw,0);
+    if(id==="document")assert.ok(read.yaw>0);
     host.dispatchEvent(new Event("blur"));assert.equal(input.read(.1).auto,false);
     input.dispose();
   }

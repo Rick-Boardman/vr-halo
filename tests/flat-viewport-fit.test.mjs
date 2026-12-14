@@ -16,7 +16,7 @@ function view(width, height, extra={}) {
   const rig = { player: new THREE.Object3D() };
   const look = { setYaw() {}, setPitch() {}, applyLook() {} };
   const controls = createFlatSceneViewportControls({ THREE, renderer: { domElement: dom, xr: {} }, camera, rig, look, flatPlane: "xy", minDistance: 1, ...extra });
-  return { dom, controls, listeners };
+  return { dom, controls, listeners,rig,camera };
 }
 const wide = new THREE.Box3(new THREE.Vector3(-50, -2, 0), new THREE.Vector3(50, 2, 0));
 const resize = (v, width, height) => { v.dom.clientWidth = width; v.dom.clientHeight = height; observed(); };
@@ -32,11 +32,31 @@ test("a fit follows the pane when it changes shape", () => {
   assert.ok(halfWidth >= 55 - 1e-6, "the whole width is in view");
 });
 
-test("board movement and zoom follow yaw without lifting the target",()=>{
+test("document background and Q turn in place and zoom along the view",()=>{
+  const {controls,rig}=view(800,600,{profile:"document"});
+  const start=rig.player.position.clone();
+  const mouse={pointerType:"mouse",button:0,clientX:10,clientY:20,pointerId:4};
+  assert.equal(controls.turnBackground({...mouse,shiftKey:true}),null);
+  controls.turnBackground(mouse)({...mouse,clientX:90,clientY:5});
+  const aimed=controls.cloneTarget();
+  assert.ok(aimed.x>0 && aimed.y>0);
+  assert.ok(start.distanceTo(rig.player.position)<1e-9);
+  controls.setDistance(controls.getDistance()/2);
+  assert.ok(rig.player.position.distanceTo(start.lerp(aimed,.5))<1e-9);
+  controls.travelKey({code:"KeyQ",preventDefault(){}});
+  controls.updateTravel(.05);
+  assert.ok(controls.getTarget().x<aimed.x);
+  assert.equal(controls.getTarget().z,0);
+  controls.dispose();
+});
+
+test("board T follows tilted camera up and zoom keeps the new height",()=>{
   const {controls}=view(800,600,{flatPlane:"xz",board:true,pitchRad:-1,yawRad:Math.PI/2});
   controls.travelKey({code:"KeyT",preventDefault(){}});
   controls.updateTravel(.05);
   assert.ok(controls.getTarget().x<0);
+  assert.ok(controls.getTarget().y>0);
+  assert.ok(Math.abs(controls.getTarget().x/controls.getTarget().y+Math.tan(1))<1e-9);
   assert.ok(Math.abs(controls.getTarget().z)<1e-8);
   const before=controls.cloneTarget(),distance=controls.getDistance();
   const anchor={anchorClientPoint:true,clientX:650,clientY:450};
