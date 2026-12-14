@@ -13,6 +13,17 @@ import { HUD_WINDOW_TITLE_HEIGHT_PX } from "./hud-layout-policy.js";
 import { createHudVrBasisScratch } from "./hud-vr-basis-runtime.js";
 
 /**
+ * The mesh a controller ray may hit for one HUD window, or null. A hidden window is parked off the layout and not
+ * drawn, but in VR its collider can still lie on the sphere: it must never take the ray.
+ * @param {object} [objs] The window's HUD objects.
+ * @returns {object|null}
+ */
+export function hudWindowRayTarget(objs) {
+  if (!objs?.hit || objs._hiddenByOffscreen || objs.hit.visible === false) return null;
+  return objs.hit.isMesh || objs.hit.isInstancedMesh ? objs.hit : null;
+}
+
+/**
  * Create the VR pointer picking runtime.
  *
  * @param {object} deps Factory dependencies (narrow interface).
@@ -211,13 +222,11 @@ export function createHudVrPointerRuntime({
     const pickMeshes = hud.vrPointer._pickMeshes;
     pickMeshes.length = 0;
 
-    // Window hit colliders (full rect). A hidden window is parked off the layout and not drawn, but in VR its
-    // collider can still lie on the sphere: it must never take the ray.
+    // Window hit colliders (full rect), never a hidden window's (hudWindowRayTarget).
     for (let i = hud.ui.order.length - 1; i >= 0; i--) {
       const k = hud.ui.order[i];
-      const objs = hud.objects?.windows?.[k];
-      if (objs?._hiddenByOffscreen || objs?.hit?.visible === false) continue;
-      if (objs?.hit && (objs.hit.isMesh || objs.hit.isInstancedMesh)) pickMeshes.push(objs.hit);
+      const target = hudWindowRayTarget(hud.objects?.windows?.[k]);
+      if (target) pickMeshes.push(target);
     }
 
 

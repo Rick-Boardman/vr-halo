@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHudWorldHitRuntime } from "./hud-world-hit-runtime.js";
+import { hudWindowRayTarget } from "./hud-vr-pointer-runtime.js";
 import {
   DEFAULT_RAY_LEN,
   makeDynamicWorldLine,
@@ -146,9 +147,9 @@ export function createHudDebugOverlayRuntime({
         pickMeshes.length = 0;
         try {
           for (let i = hud.ui.order.length - 1; i >= 0; i--) {
-            const key = hud.ui.order[i];
-            const objs = hud.objects?.windows?.[key];
-            if (objs?.hit && (objs.hit.isMesh || objs.hit.isInstancedMesh)) pickMeshes.push(objs.hit);
+            // The same windows the controller ray can hit: never a hidden one.
+            const target = hudWindowRayTarget(hud.objects?.windows?.[hud.ui.order[i]]);
+            if (target) pickMeshes.push(target);
           }
         } catch {
           // no-op
