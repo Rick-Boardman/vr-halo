@@ -279,12 +279,45 @@ export function loadHudWindowSkinTextures(THREE, basePath = "assets/hud/") {
   const loader = new THREE.TextureLoader();
   const root = String(basePath || "assets/hud/").replace(/\/?$/, "/");
   const textures = {};
+  const load = (url) => configureHudTexture(trackHudTextureLoad(loader, url), THREE);
   for (const name of HUD_NINE_SLICE_PIECE_NAMES) {
-    textures[name] = configureHudTexture(loader.load(`${root}${name}.png`), THREE);
+    textures[name] = load(`${root}${name}.png`);
   }
-  textures.headerBar = configureHudTexture(loader.load(`${root}header_bar.png?v=knotwork-strip`), THREE);
-  textures.headerBarFill = configureHudTexture(loader.load(`${root}header_bar_fill.png?v=olive-well`), THREE);
+  textures.headerBar = load(`${root}header_bar.png?v=knotwork-strip`);
+  textures.headerBarFill = load(`${root}header_bar_fill.png?v=olive-well`);
   return textures;
+}
+
+/**
+ * Load one texture and keep a list of what waits for its image: `whenHudTextureLoaded` adds to it, and the
+ * load runs it once. three.js marks a copy of a texture for upload as it is made, so a copy made before the
+ * image arrives warns "no image data found" every frame until then: copies wait for the image.
+ */
+const hudTexturesLoading = new WeakMap();
+
+function trackHudTextureLoad(loader, url) {
+  const waiting = [];
+  const texture = loader.load(url, (loaded) => {
+    hudTexturesLoading.delete(loaded);
+    for (const run of waiting.splice(0)) run(loaded);
+  });
+  if (!texture.image) hudTexturesLoading.set(texture, waiting);
+  return texture;
+}
+
+/**
+ * Run `run` once the texture has its image: now if it has one, on load if Halo's skin loader is still
+ * loading it. A texture from elsewhere with no image runs `run` now, as before.
+ * @returns {boolean} whether `run` has run.
+ */
+export function whenHudTextureLoaded(texture, run) {
+  const waiting = texture ? hudTexturesLoading.get(texture) : null;
+  if (!texture?.image && waiting) {
+    waiting.push(run);
+    return false;
+  }
+  run(texture);
+  return true;
 }
 
 function makeSkinQuad(THREE, hud, map, color = 0xffffff) {
@@ -504,17 +537,21 @@ export function applyHudStoneSharedChrome({ THREE, hud }) {
 
 function applyHeaderBarTexture(objs, win, headerTex, THREE) {
   if (!headerTex || !objs?.title?.material) return;
-  const hdrTex = headerTex.clone();
-  configureHudTexture(hdrTex, THREE);
-  // Full-bleed strip: the asset is already a short title band. Do not crop a
-  // square banner (repeat-Y hacks squash ornament and expose chroma).
-  hdrTex.repeat.set(1, 1);
-  hdrTex.offset.set(0, 0);
-  if (typeof hdrTex.needsUpdate !== "undefined") hdrTex.needsUpdate = true;
-  objs.title.material.map = hdrTex;
-  objs.title.material.transparent = true;
-  objs.title.material.color.setHex(0xffffff);
-  objs.title.material.needsUpdate = true;
+  // A copy is marked for upload as it is made, so it is made once the image is there.
+  whenHudTextureLoaded(headerTex, () => {
+    if (!objs?.title?.material) return;
+    const hdrTex = headerTex.clone();
+    configureHudTexture(hdrTex, THREE);
+    // Full-bleed strip: the asset is already a short title band. Do not crop a
+    // square banner (repeat-Y hacks squash ornament and expose chroma).
+    hdrTex.repeat.set(1, 1);
+    hdrTex.offset.set(0, 0);
+    hdrTex.needsUpdate = true;
+    objs.title.material.map = hdrTex;
+    objs.title.material.transparent = true;
+    objs.title.material.color.setHex(0xffffff);
+    objs.title.material.needsUpdate = true;
+  });
   if (win) {
     win.titleBarColor = 0xffffff;
     win.titleBarOpacity = 1;

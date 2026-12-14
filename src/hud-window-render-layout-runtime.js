@@ -43,6 +43,7 @@ import {
   resolveHudTitleReadabilityPoc,
   HUD_NINE_SLICE_PIECE_NAMES,
   HUD_SKINNED_TITLE_TEXT_NUDGE_PX,
+  whenHudTextureLoaded,
 } from "./hud-window-skin-runtime.js";
 
 /** Active drag/resize window base render order (above hit markers). */
@@ -302,17 +303,23 @@ export function createHudWindowRenderLayoutRuntime({
         objs._hudTitlePocId = titlePoc.id;
         const skinTex = objs._hudSkinTextures?.[titlePoc.headerKey] || objs._hudSkinTextures?.headerBar;
         if (skinTex && objs.title?.material) {
-          const hdrTex = skinTex.clone();
-          hdrTex.colorSpace = skinTex.colorSpace;
-          hdrTex.minFilter = skinTex.minFilter;
-          hdrTex.magFilter = skinTex.magFilter;
-          hdrTex.wrapS = skinTex.wrapS;
-          hdrTex.wrapT = skinTex.wrapT;
-          hdrTex.repeat.set(1, 1);
-          hdrTex.offset.set(0, 0);
-          hdrTex.needsUpdate = true;
-          objs.title.material.map = hdrTex;
-          objs.title.material.needsUpdate = true;
+          // A copy is marked for upload as it is made, so it is made once the skin's image is there;
+          // until then the title keeps its plain bar. A later title style replaces a pending one.
+          const pocId = titlePoc.id;
+          whenHudTextureLoaded(skinTex, () => {
+            if (objs._hudTitlePocId !== pocId || !objs.title?.material) return;
+            const hdrTex = skinTex.clone();
+            hdrTex.colorSpace = skinTex.colorSpace;
+            hdrTex.minFilter = skinTex.minFilter;
+            hdrTex.magFilter = skinTex.magFilter;
+            hdrTex.wrapS = skinTex.wrapS;
+            hdrTex.wrapT = skinTex.wrapT;
+            hdrTex.repeat.set(1, 1);
+            hdrTex.offset.set(0, 0);
+            hdrTex.needsUpdate = true;
+            objs.title.material.map = hdrTex;
+            objs.title.material.needsUpdate = true;
+          });
         }
       }
       positionRect(
