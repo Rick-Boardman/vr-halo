@@ -274,6 +274,15 @@ export function createSceneRig({
       rotatePitch: (deltaRad) => {
         const d = Number(deltaRad);
         if (!Number.isFinite(d) || d === 0) return;
+        // Limit the input before quaternion decomposition. Crossing the pole
+        // first would reappear as a half turn of both yaw and roll.
+        if (pitchMode === "clamp") {
+          const limit = Math.PI / 2 - Math.max(.001, Number(pitchClampEps) || 0);
+          _eulerYXZ.setFromQuaternion(state.q, "YXZ");
+          _eulerYXZ.x = clamp(_eulerYXZ.x + d, -limit, limit);
+          state.q.setFromEuler(_eulerYXZ);
+          return;
+        }
         // Pitch rotates around the rig's local right axis. Premultiplying by a
         // rotation about (q · localRight) is equivalent to postmultiplying by a
         // local-X rotation, so with a roll-free yaw this stays Ry·Rx (no roll).

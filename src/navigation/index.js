@@ -5,6 +5,9 @@
  * Return value: forwards the createIsoNavigation return shape from the underlying module.
  * Side effects: none in this barrel; side effects occur when callers invoke createIsoNavigation.
  */
+export * from "./profiles.js";
+export * from "./profile-input.js";
+export * from "./instruments.js";
 export { createIsoNavigation } from "../iso-navigation.js";
 
 /**

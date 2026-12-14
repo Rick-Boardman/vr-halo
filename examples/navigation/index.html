@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Navigation playground · Halo</title>
+<link rel="stylesheet" href="./style.css">
+<body>
+<header><b>◉ &nbsp; HALO</b><h1>Navigation playground</h1><button id="reset">↺ &nbsp; Reset view</button></header>
+<main>
+<aside>
+<label for="mode">Environment</label>
+<select id="mode"></select>
+<h2 id="title"></h2><p id="task"></p>
+<section id="depth" hidden>
+<label for="distance">Panel depth &nbsp; <output id="meters"></output></label>
+<input id="distance" type="range" min="1.75" max="8" step=".05" value="4.2">
+<p>In VR, hold the trigger on a title bar. Push either stick forward to send the panel away. Pull back to bring it closer. Release the trigger to place it.</p>
+</section>
+<dl id="keys"></dl>
+<details><summary>Reading the instruments</summary>
+<p>Blue is sky and brown is ground. Tilt the view and the horizon moves against the fixed gold wings. North is world −Z. The map shows zoom, and Follow shows distance.</p>
+<p>The gold line is the rig’s heading. The shorter green line is where your camera looks. Both are seen from above. The rig carries your head and tracked hands. A gamepad sends input without a tracked hand pose.</p>
+</details>
+<details><summary>Controllers and panels</summary>
+<p>Try a standard gamepad. Move with the left stick and look with the right. Click the left stick for Shift. Shoulders roll in spatial and flight modes. A or right trigger selects, B cancels, X resets this exercise and Y opens the mode list.</p>
+<p>In a headset your head controls your view. The controller ray points at panels and the trigger selects. A HUD interaction takes priority over movement. This page simulates the shell on a flat screen.</p>
+</details>
+</aside>
+<div id="stage"><canvas tabindex="0" aria-label="Interactive world. Use the controls in the sidebar."></canvas>
+<div class="badge" id="badge"></div>
+<div id="status" role="status"></div>
+<div class="tools"><button id="grid" aria-pressed="true">Grid</button><button id="hud" aria-pressed="true">Instruments</button><button id="pause" aria-pressed="false">Pause</button></div>
+</div></main>
+<script type="module" src="./main.js"></script>
+</body></html>

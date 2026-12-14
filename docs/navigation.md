@@ -1,0 +1,122 @@
+# Navigation playground
+
+Run Halo's example server and open [the playground](http://127.0.0.1:8080/examples/navigation/).
+Select an environment. Use Reset view or Home whenever you lose your bearings.
+Pause stops the exercise. Grid gives you a fixed reference and Instruments hides
+or shows the camera display. Switch environments to compare the same gesture.
+
+## Where will W take me?
+
+| Environment | W/S and A/D | Left drag | Right drag | Wheel | Z/C |
+| --- | --- | --- | --- | --- | --- |
+| Document | Pan the page | Reserved for content | Pan | Zoom | Off |
+| Strategy board | Pan over terrain | Orbit the target | Pan | Zoom | Off |
+| Grounded | Walk and sidestep | Look | Off | Off | Off |
+| Upright spatial | Travel along the view and strafe | Look | Strafe | Off | Off |
+| Unrestricted spatial | Travel along the view and strafe | Look through vertical | Strafe | Off | Roll |
+| True flight | Travel and strafe along local axes | Turn around local axes | Strafe | Off | Roll |
+| Vehicle | Drive and steer | Look independently | Off | Off | Off |
+| Follow | Change distance and pan sideways | Orbit the subject | Offset the target | Distance | Off |
+
+- **Shift** speeds up movement. In flight and vehicle exercises it increases
+  acceleration. Compare the time to reach cruising speed from rest. Top speed
+  stays the same. In the vehicle exercise release W to coast to a stop.
+- **X** toggles continuous forward travel in Grounded and the three flying
+  views. You can still steer. Press X again, S or Escape to stop. Leaving the
+  window cancels travel. It cannot start a vehicle or pan a document.
+- **Q/E** turn horizontally (yaw). **R/F** look up or down (pitch).
+  Both pairs control orbit in board and follow views. Documents disable them.
+  **Z/C** bank around the forward axis (roll) only in unrestricted space and flight.
+  **T/G** move along local up/down in the three flying views.
+- Click to select a target. An interactive item gets the drag before the
+  background. Right click can open context actions. Right drag pans where
+  available. The wheel scrolls a panel when over it. Middle drag can zoom
+  in flat editors. Typing and shortcuts such as Ctrl+Z retain their usual meaning.
+- On a standard gamepad, the left stick moves and the right stick looks or
+  orbits. In the playground the left stick button speeds up movement, shoulder
+  buttons roll, A or right trigger selects, B cancels, X resets the exercise
+  and Y focuses the selector. The letter X on a gamepad is an action button,
+  distinct from keyboard X.
+
+## Try these comparisons
+
+1. Try to turn the document. Pan to Review, click it and zoom. The page stays level.
+2. Orbit the village to see behind a house. The ground stays below you.
+3. Look up 30 degrees and press W on the road, then at the console. You walk
+   along the ground in the first case and climb in the second.
+4. Trace a rectangle around the console and return to center. Perspective
+   changes as you look away. The top edge should be level when you face it again.
+   Upright pitch stops just short of straight up or down to avoid flipping over.
+5. Fly past vertical in the network. Screen-facing labels stay readable even
+   when the graph turns upside down. Use the grid to check your orientation.
+6. Bank, then yaw in flight. Turns follow your tilted local up. Combining pitch
+   and yaw can introduce roll. Spatial exploration uses world up for yaw.
+7. Look sideways while driving. The road direction and your view separate.
+   In Follow the car drives itself. Orbit or change distance without steering it.
+
+## Read the HUD
+
+The attitude indicator has fixed gold wings. Blue is sky, brown is ground.
+The horizon tilts with bank and moves down as you look up. Pitch and roll
+are in degrees. The compass uses world −Z as north. The document and board
+show relative zoom, Follow shows range, and space uses a reference yaw.
+Speed is camera translation in scene units per second (one unit represents
+one meter in the exercises). AUTO indicates continuous movement.
+
+The inset is a top view. Gold is the rig direction. Green is the camera
+direction. A **rig** is the moving frame carrying your head and controllers.
+The **camera** is the viewpoint. Your headset adds a tracked pose inside
+the rig. Tracked controllers have positions and pointing rays of their own.
+The optional L/R marks show supplied tracked hand positions relative to the
+rig. A standard gamepad has no tracked position.
+
+## Scene, desktop HUD and VR shell
+
+Open the VR shell simulator. The console is a **scene** object at a fixed
+location. The instrument strip is a **desktop HUD** at a fixed place on
+your screen. The blue window represents a **VR HUD** on a shell centered
+on the rig. Left drag to turn your head. The window can leave your field
+of view while the instruments stay visible. Turn the rig with Q/E and move
+with W. The shell travels with you while the console stays behind.
+
+Move the depth slider. The panel changes distance without moving you,
+resizing the window or zooming the world. The simulator uses 1.75–8 m for
+comparison. Halo's default shell radius is 4.2 m and minimum is 1.75 m.
+Apps can set different limits. The slider represents one panel, not a
+global change to all windows.
+
+In a headset, point a controller ray at a movable window title, hold the
+trigger and move your hand to reposition it. While holding, push either
+thumbstick forward to send it away or pull back to bring it closer.
+Return the stick to neutral before switching hands. Watch the depth
+readout and release the trigger to place the panel. Use the corner for
+resizing. A panel hit takes priority over the world, even when nearer
+scenery lies on the ray. A rig-relative window stays put when you turn
+your head. Physical head tracking remains active in all modes.
+
+For free spatial profiles, the left XR stick moves relative to the head
+and right horizontal stick turns. Look up physically. Hold the right grip
+and twist for roll only in roll-enabled profiles. Ground navigation projects
+movement onto the ground and uses snap turn. Application actions and comfort
+options can vary. The playground is a desktop and gamepad simulator.
+
+## Integration
+
+Choose one owner for input on each surface. Pass `profile: "upright"`,
+`"spatial"` or `"flight"` to `createSceneHudBootstrap` (also accepted
+in navigationOptions). This sets pitch, right drag, roll, XR and Help.
+Home restores the original rig pose or calls navigationOptions.reset.
+Use `profile: "document"` on createFlatSceneViewportControls and forward
+unclaimed travelKey events. Use board: true for terrain, createGroundNavigation
+for collision-constrained walking and createFollowNavigation for mounted views.
+
+For custom simulations use navigationProfile(id), navigationHelp(profile)
+and bindProfileInput from the navigation barrel. Supply element, profile,
+enabled, home, select, cancel, action and menu. Call read(dt) in seconds,
+check for null when blocked, and dispose on teardown. Apply movement and
+collision in the simulation. Do not attach two adapters to the same surface.
+createNavigationInstruments({THREE,camera}) returns a camera-local HUD.
+Call update with profile, rig (the oriented node), optional view, speed,
+scale, range, autoWalk, depth and tracked controller Object3Ds named left
+and right. Use setVisible and dispose. For a headset use the application's
+normal shell placement for panels. The example's head-fixed strip is for desktop.
