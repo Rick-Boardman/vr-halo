@@ -180,6 +180,45 @@ restore the pointer. Right drag pans in the view plane. WASD moves relative
 to the view, Q/E turns, R/F pitches, T/G rises or descends along local up,
 and Shift accelerates. Keep HUD gestures separate from scene drags.
 
+### Desktop look and travel
+
+Open discussion, 2026-12-14
+
+In Command Center, looking around a stationary panel with the left mouse
+button can leave the panel looking tilted. A world-fixed panel will always
+change perspective as you look away. The useful test is to aim back at its
+center and see whether its top edge is still level.
+
+Today, Halo's `pitchMode: "flight"` turns the rig in place with left drag.
+Both yaw and pitch use local axes, so a series of turns can accumulate roll
+even without pressing a roll key. Q/E yaw, R/F pitch and Z/C roll. W/S move
+forward and back along the rig's facing. A/D strafe left and right, T/G
+strafe up and down, and right drag pans along those same two strafe axes.
+
+The preferred behavior for most games and apps is to **travel where you
+look without adding roll from the mouse**. These are design choices under
+discussion, not three shipped settings.
+
+| Behavior | Left drag | Where W takes you |
+| --- | --- | --- |
+| Look-directed travel (preferred) | Turn and look up or down while keeping the horizon level from a level start | Along the view, including uphill or downhill |
+| Independent look-around | Turn the camera independently of the rig | Along the rig's original heading, even while looking sideways |
+| True flight (existing) | Turn around the rig's local axes, including through vertical | Along the rig's current forward axis, even when inverted |
+
+For look-directed travel, try yaw around world up and pitch around the
+unbanked right axis. Keep right drag in the view plane. Test by looking
+up 30 degrees and pressing W (you should climb), then repeatedly looking
+around the corners of a panel and returning to center (no accumulated
+tilt). S should retrace the same line with the view held still.
+
+Two decisions remain open. Should mouse look preserve a deliberate Z/C
+bank until the player levels it? Should pitch stop just short of straight
+up or down, where the horizon no longer defines a unique heading? Check
+R/F against the same pitch policy. Keep true flight available for apps
+that need full loops and inverted travel.
+
+### Further reading and configuration
+
 - [Quick start](docs/quick-start.md)
 - [Runtime API](src/README.md)
 - [Runtime contracts](docs/runtime-contracts.md)
