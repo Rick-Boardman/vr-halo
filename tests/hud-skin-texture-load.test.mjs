@@ -33,6 +33,17 @@ test("what waits for a skin image runs when it arrives, so a copy is never made 
   assert.equal(again, true);
 });
 
+test("another instance of the module sees the pending load (Halo imports it with and without a query)", async () => {
+  const other = await import("../src/hud-window-skin-runtime.js?instance=2");
+  const { three, finish } = loaderThatWaits();
+  const skin = loadHudWindowSkinTextures(three, "skin/");
+  let copy = null;
+  assert.equal(other.whenHudTextureLoaded(skin.headerBar, () => { copy = skin.headerBar.clone(); }), false);
+  finish();
+  assert.ok(copy?.image);
+  assert.equal(Object.getOwnPropertySymbols(copy).length, 0, "a copy carries no pending state");
+});
+
 test("a texture from elsewhere runs at once, as before", () => {
   let ran = false;
   assert.equal(whenHudTextureLoaded(new THREE.Texture(), () => { ran = true; }), true);
