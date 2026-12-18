@@ -69,10 +69,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.3.43:
+Pin the current tag, Halo v0.3.44:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.43
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.44
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable
@@ -208,3 +208,40 @@ Set `navigationOptions.rightDragPan` to `true` for right-button ground-plane pan
 Use `pitchMode: "flight"` in free flight for local yaw, pitch and roll through the poles. Use `mouseLookButton: 0, rightDragPan: true` for rotation and panning.
 
 Every editable HUD text input offers browser dictation where the browser has speech recognition: the shared text editor (`createHudTextEditor`, so `createHudTextPrompt`, multiline property rows and the chat field) puts a **Mic** button in its footer, beside a docked field, and `createHudPropertySheet` puts one under a text row while it is edited. Dictation appends to the field, ends when the field submits, and never submits by itself; read-only editors and browsers without speech recognition show no Mic. Pass `dictation: false` to the editor to leave it out, or `speechRecognition` to supply the constructor (tests pass a fake). Feedback uses the same `@rb/halo/src/ui/dictation.js`; for a field of your own, bind `createFieldDictation` to a draft with getText and setText, pass Recognition from speechRecognitionConstructor(), and dispose on close. Browser speech services may process audio remotely. Mic requires user activation.
+
+## Development diagnostics and scenarios
+
+Import createDiagnostics and runScenario from @rb/halo. In a development build:
+
+```js
+const diagnostics = createDiagnostics({ hz: 90, capacity: 300 });
+const remove = diagnostics.provide("selection", () => ({ selectedId }));
+startAnimationLoop({ renderer, THREE, diagnostics, onFrame(frame) {
+  update(frame.dt);
+  renderHudFrame({ ...frame, renderer, scene, camera, hudSystem, navigation });
+}});
+await runScenario([{ action: "select", args: "a" }, { wait: "selected" }, { budget: 12 }], {
+  actions: { select }, checks: { selected: s => s.providers.selection.selectedId === "a" },
+  tick: () => new Promise(resolve => requestAnimationFrame(() => resolve())),
+  inspect: diagnostics.snapshot, maxFrames: 120
+});
+remove();
+```
+
+Snapshot returns the recent frames, p95 frame interval in ms, missed count and a
+capture at over twice the budget (one per capacity window). CPU submission time
+does not measure GPU completion. Optionally pass gl (the renderer's WebGL2
+context) for delayed gpuMs samples where gpuSupported is true. Reserve elapsed
+queries for this recorder alone. Disjoint or backlogged frames can lack samples.
+Stop the loop before calling diagnostics.dispose() to release pending queries.
+World counters come from renderer.info after
+world render. Providers run on demand and must return cloneable data. Keep
+private data out. No global hook, storage or network is installed. Scenarios
+also support { frames: n } and { assert: checkName }. Timeout defaults to 30 s.
+Adapters own cleanup of pending asynchronous actions.
+
+In /navigation, bindProfileInput takes optional keys such as { forward: "ArrowUp" }
+and returns help rows. profileBindings validates overrides per profile before
+listeners attach. Store overrides in the host. Gamepad and XR defaults remain.
+In /src/environment.js, applyLook("noon" | "dusk" | "night", { sky, ambient, sun })
+updates an existing background Color, ambient light and directional light.

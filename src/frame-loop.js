@@ -37,6 +37,7 @@ export function startAnimationLoop({
   THREE,
   onFrame,
   maxDelta = null,
+  diagnostics = null,
 } = {}) {
   assertAnimationLoopContext({ renderer, onFrame, THREE }, "startAnimationLoop");
 
@@ -47,7 +48,9 @@ export function startAnimationLoop({
     // The first RAF timestamp can predate timer construction within a frame.
     // Keep the real timestamp for XR, but never advance a simulation backwards.
     const dt = Math.max(0, maxDelta == null ? rawDelta : Math.min(maxDelta, rawDelta));
-    onFrame({ dt, timestamp, frame });
+    if (diagnostics) {
+      diagnostics.record(renderer, rawDelta * 1000, () => onFrame({ dt, timestamp, frame, diagnostics }));
+    } else onFrame({ dt, timestamp, frame });
   });
 }
 
@@ -71,6 +74,7 @@ export function renderHudFrame({
   dt,
   hudSystem = null,
   navigation = null,
+  diagnostics = null,
 } = {}) {
   assertFrameContext({ renderer, scene, camera }, "renderHudFrame");
 
@@ -84,7 +88,10 @@ export function renderHudFrame({
   } catch {
     // no-op
   }
+  diagnostics?.mark("application");
   renderer.render(scene, camera);
+  diagnostics?.mark("render");
+  diagnostics?.world(renderer, scene, camera);
 
   try {
     hudSystem?.update?.(dt);
@@ -105,6 +112,7 @@ export function renderHudFrame({
   // Update navigation as late as possible so any overlay predictors (like the
   // facing crosshair) are based on the same XR pose used by the final overlay pass.
   try {
+    diagnostics?.mark("hud");
     navigation?.update?.(dt);
   } catch {
     // no-op
@@ -116,4 +124,5 @@ export function renderHudFrame({
   } catch {
     // no-op
   }
+  diagnostics?.mark("navigation");
 }

@@ -2,11 +2,37 @@
 import {bindSurfaceDrag} from "./surface-navigation.js";
 import {controllerAxes} from "./profiles.js";
 
+// Map physical codes to the existing intent slots, including release events.
+export function profileBindings(p, overrides = {}) {
+  const defaults = {
+    forward:"KeyW", back:"KeyS", left:"KeyA", right:"KeyD",
+    fast:"ShiftLeft", fastRight:"ShiftRight", home:"Home", cancel:"Escape",
+    ...(p.autoWalk && {auto:"KeyX"}),
+    ...((p.volume || p.travel==="pan") && {up:"KeyT", down:"KeyG"}),
+    ...(p.drag && {lookLeft:"KeyQ",lookRight:"KeyE",lookUp:"KeyR",lookDown:"KeyF"}),
+    ...(p.roll && {rollLeft:"KeyZ",rollRight:"KeyC"})
+  };
+  const codes = new Map();
+  for (const action of Object.keys(overrides)) {
+    if (!Object.hasOwn(defaults, action)) throw new Error("halo: unknown action " + action);
+  }
+  const help = Object.entries(defaults).map(([action, slot]) => {
+    const code = Object.hasOwn(overrides, action) ? overrides[action] : slot;
+    if (typeof code !== "string" || !/^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Home|End|Enter|Escape|PageUp|PageDown)$/.test(code))
+      throw new Error("halo: invalid code " + code);
+    if (codes.has(code)) throw new Error("halo: conflicting binding " + code);
+    codes.set(code, slot);
+    return {action, code};
+  });
+  return {help, resolve: code => codes.get(code)};
+}
+
 // Discrete commands and analog intent for application-owned simulations.
 // The caller owns collision, selection and vehicle physics.
-export function bindProfileInput({element,profile:p,enabled=()=>true,home,select,cancel,menu,action,
+export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,select,cancel,menu,action,
     host=window,gamepad=()=>navigator.getGamepads?.()?.find(g=>g?.mapping==="standard")}) {
   const held=new Set(), bindings=[];
+  const {help,resolve}=profileBindings(p,keys);
   let auto=false, dx=0,dy=0,px=0,py=0,wheel=0,previous=[];
   const clear=()=>{held.clear();auto=false;dx=dy=px=py=wheel=0;};
   const on=(target,event,fn)=>{target.addEventListener(event,fn);bindings.push(()=>target.removeEventListener(event,fn));};
@@ -19,7 +45,8 @@ export function bindProfileInput({element,profile:p,enabled=()=>true,home,select
   on(host,"keydown",e=>{
     if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||!enabled()||
       e.target?.closest?.("input,textarea,select,[contenteditable=true]"))return;
-    const k=e.code;
+    const k=resolve(e.code);
+    if (!k) return;
     if(k==="Escape"){clear();cancel?.();return;}
     if(k==="Home"){e.preventDefault();clear();home?.();return;}
     if(k==="KeyX"&&p.autoWalk){if(!e.repeat)auto=!auto;e.preventDefault();return;}
@@ -28,7 +55,7 @@ export function bindProfileInput({element,profile:p,enabled=()=>true,home,select
         !(p.drag&&/^Key[QERF]$/.test(k))&&!(p.roll&&/^Key[ZC]$/.test(k)))return;
     held.add(k);e.preventDefault();
   });
-  on(host,"keyup",e=>held.delete(e.code));
+  on(host,"keyup",e=>held.delete(resolve(e.code)));
   const axis=(a,b)=>Number(held.has("Key"+a))-Number(held.has("Key"+b));
   function read(dt) {
     if(!enabled()){clear();return null;}
@@ -54,5 +81,5 @@ export function bindProfileInput({element,profile:p,enabled=()=>true,home,select
     dx=dy=px=py=wheel=0;
     return result;
   }
-  return {read,reset:clear,stopAuto(){auto=false;},dispose(){clear();drag();for(const remove of bindings)remove();}};
+  return {read,help,reset:clear,stopAuto(){auto=false;},dispose(){clear();drag();for(const remove of bindings)remove();}};
 }
