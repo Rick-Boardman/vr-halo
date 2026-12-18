@@ -17,6 +17,25 @@ export function daylight(hour, offset = 0) {
   };
 }
 
+/** Apply an art direction to existing Three.js lights and a background Color. */
+export function applyLook(name, { sky, ambient, sun }) {
+  const looks = {
+    noon: [0x93ccff, 0xe0eeff, 1.1, 0xfff4dd, 2.1, 12],
+    dusk: [0xf69472, 0xaeafff, .65, 0xffb062, 1.3, 17.5],
+    night: [0x0c1633, 0x8fa9ff, .35, 0xcfdfff, .45, 0]
+  };
+  if (!Object.hasOwn(looks, name)) throw new Error("halo: unknown look");
+  const [background, fill, intensity, key, strength, hour] = looks[name];
+  sky.set(background);
+  ambient.color.set(fill);
+  ambient.intensity = intensity;
+  sun.color.set(key);
+  sun.intensity = strength;
+  const solar = daylight(hour);
+  sun.position.set(Math.cos(solar.angle), Math.abs(solar.altitude), .25);
+  return solar;
+}
+
 /** Blend the end of a phase into its successor; pass time in phase units. */
 export function phaseLight(time, count = 4, fade = 1 / 3) {
   if (!Number.isFinite(time) || !Number.isSafeInteger(count) || count < 2 || !(fade > 0 && fade <= 1)) {

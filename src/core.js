@@ -30,6 +30,7 @@ export { wireSceneSelection } from "./navigation/index.js";
  * Side effects: none in this barrel; side effects are those of renderHudFrame when callers invoke it.
  */
 export { renderHudFrame } from "./frame-loop.js";
+export { createDiagnostics, runScenario } from "./diagnostics.js";
 
 /**
  * Purpose: Re-export the canonical animation-loop bootstrap helper from the runtime core entrypoint.
