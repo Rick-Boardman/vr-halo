@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as T from "../../node_modules/three/build/three.module.js";
 import {createSceneRig} from "../../src/rig.js";
-import {navigationModes,navigationProfile,navigationHelp,documentOffset,documentLimit,approachSpeed,flightSpeed} from "../../src/navigation/profiles.js";
-import {bindProfileInput} from "../../src/navigation/profile-input.js";
+import {
+  navigationModes, navigationProfile, navigationHelp, documentOffset, documentLimit,
+  approachSpeed, flightSpeed, bindProfileInput
+} from "../../src/controls/index.js";
 import {createNavigationInstruments} from "../../src/navigation/instruments.js";
 import {createWorld} from "./world.js";
 
