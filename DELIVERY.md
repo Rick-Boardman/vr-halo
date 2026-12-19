@@ -7,9 +7,12 @@ fonts/data retain the terms in [THIRD_PARTY.md](THIRD_PARTY.md).
 Run `npm run build`, `npm run test:browser`, `npm run audit:release`, then
 `npm run pack:deliverable`. The delivery contains a versioned tarball and a
 manifest with SHA-256, exports, files, and peer requirements under `dist/`.
-The same command builds a separate tarball and manifest for `@rb/halo-controls`
-from `src/controls`. Version that package when its contents change. Check both
-with `npm pack --dry-run` and `npm pack ./src/controls --dry-run`.
+The same command builds separate tarballs and manifests for Halo Controls
+(`src/controls`), Halo Input (`src/controls/input`) and Halo Spatial
+(`src/spatial`). Run `npm pack --dry-run` in each package directory to review
+its contents. Version every affected package. Changes to keyboard.js or
+sticks.js affect both Input and Controls. Controls includes only the input
+files it uses, and Input excludes navigation and travel.
 
 Downloads are attached to GitHub Releases. The package remains `private: true`
 to prevent accidental npm-registry publication; this does not restrict the

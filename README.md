@@ -69,10 +69,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.3.45:
+Pin the current tag, Halo v0.3.46:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.45
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.46
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable
@@ -156,6 +156,15 @@ AI-assisted contributions use the same licensing, testing, and review standards.
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Documentation
+
+### Standalone input and spatial math
+
+[Halo Input](src/controls/input/README.md) maps keys, sticks, hands and
+orientation to actions. [Halo Spatial](src/spatial/README.md) provides
+camera framing, pointer projection, scalar math and spatial batching.
+Use `@rb/halo/input` and `@rb/halo/spatial` inside Halo applications.
+With a browser prefix map use `@rb/halo/src/input/index.js` and
+`@rb/halo/src/spatial/index.js`. The standalone downloads have no peers.
 
 ### Standalone controls
 

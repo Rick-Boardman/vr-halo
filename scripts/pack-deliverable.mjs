@@ -16,7 +16,9 @@ execFileSync('node', [path.join(root, 'scripts', 'check-exports.mjs')], { cwd: r
 
 if (!process.env.npm_execpath) throw new Error('Run npm run pack:deliverable.');
 await pack(root, 'Apache-2.0; third-party assets retain their terms in THIRD_PARTY.md');
-await pack(path.join(root, 'src', 'controls'), 'Apache-2.0');
+for (const folder of ['controls', 'controls/input', 'spatial']) {
+  await pack(path.join(root, 'src', folder), 'Apache-2.0');
+}
 
 async function pack(directory, licence) {
   const manifest = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8'));

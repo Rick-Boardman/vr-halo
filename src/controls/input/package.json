@@ -1,0 +1,31 @@
+{
+  "name": "@rb/halo-input",
+  "version": "0.1.0",
+  "description": "Keyboard, XR sticks, hands, device orientation and action mapping",
+  "type": "module",
+  "license": "Apache-2.0",
+  "private": true,
+  "sideEffects": false,
+  "exports": {
+    ".": "./devices.js",
+    "./keyboard": "./keyboard.js",
+    "./sticks": "./sticks.js",
+    "./hands": "./hands.js",
+    "./mapping": "./mapping.js",
+    "./orientation": "./orientation.js"
+  },
+  "files": [
+    "devices.js",
+    "keyboard.js",
+    "sticks.js",
+    "hands.js",
+    "mapping.js",
+    "orientation.js",
+    "NOTICE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rick-Boardman/vr-halo.git",
+    "directory": "src/controls/input"
+  }
+}

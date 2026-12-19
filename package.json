@@ -1,6 +1,6 @@
 {
   "name": "@rb/halo",
-  "version": "0.3.45",
+  "version": "0.3.46",
   "description": "Browser-native Three.js and WebXR runtime with scene, navigation, input, and WebGL HUD primitives.",
   "private": true,
   "type": "module",
@@ -8,6 +8,7 @@
   "author": "Richard Boardman",
   "exports": {
     ".": "./src/core.js",
+    "./spatial": "./src/spatial/index.js",
     "./controls": "./src/controls/index.js",
     "./core": "./src/core.js",
     "./hud": "./src/hud.js",
