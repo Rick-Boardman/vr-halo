@@ -31,7 +31,9 @@ try {
     const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
     scene.add(camera);
     const hud = createHudSystem({ THREE, renderer, scene, camera, uiPreset: "minimal" });
-    const win = hud.createWindow("station", { title: "Station", x: 32, y: 32, w: 340, h: 200 });
+    const over = () => hud.isClientPointOverUi(440, 312);
+    const before = over();
+    const win = hud.createWindow("station", { title: "Station", x: 360, y: 300, w: 340, h: 200 });
     hud.setWindowLines("station", ["Next stop: Cordova"]);
     const draw = () => {
       renderer.render(scene, camera);
@@ -39,19 +41,25 @@ try {
       hud.renderDebugOverlay();
     };
     draw();
+    const visible = over();
+    hud.setWindowHidden("station", true);
+    draw();
+    const hidden = over();
+    hud.setWindowHidden("station", false);
+    draw();
     renderer.setAnimationLoop(draw);
     window.host = { renderer, scene, camera, hud, win };
-    return hud.isClientPointOverUi(120, 44);
+    return [before, visible, hidden, over()];
   }, "/dist/" + basename(stage) + "/src/hud-system.js");
-  assert.equal(hit, true);
-  await page.mouse.move(120, 44);
+  assert.deepEqual(hit, [false, true, false, true]);
+  await page.mouse.move(440, 312);
   await page.mouse.down();
-  await page.mouse.move(220, 124, { steps: 8 });
+  await page.mouse.move(540, 392, { steps: 8 });
   await page.mouse.up();
   const result = await page.evaluate(() => {
     const { renderer, scene, camera, hud, win } = window.host;
     renderer.setAnimationLoop(null);
-    const moved = win.x > 32 && win.y > 32;
+    const moved = win.x > 360 && win.y > 300;
     const removed = hud.destroyWindow("station");
     hud.dispose();
     renderer.render(scene, camera);

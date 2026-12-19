@@ -12,7 +12,7 @@ import { createHudSystem } from "@rb/halo-hud";
 
 // Attach your camera to the scene before creating the HUD.
 const hud = createHudSystem({ THREE, renderer, scene, camera, uiPreset: "minimal" });
-hud.createWindow("station", { title: "Station", x: 32, y: 32, w: 340, h: 200 });
+hud.createWindow("station", { title: "Station", x: 360, y: 300, w: 340, h: 200 });
 hud.setWindowLines("station", ["Next stop: Cordova"]);
 
 // Call from your animation loop with elapsed seconds.
