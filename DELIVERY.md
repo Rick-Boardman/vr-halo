@@ -14,6 +14,11 @@ its contents. Version every affected package. Changes to keyboard.js or
 sticks.js affect both Input and Controls. Controls includes only the input
 files it uses, and Input excludes navigation and travel.
 
+The HUD archive uses the manifest in `packages/hud`. The delivery command
+stages its modules and licensed fonts from the canonical source tree before
+packing. Version the HUD when any of its shipped files change. It shares
+Halo's Three.js and Troika peers.
+
 Downloads are attached to GitHub Releases. The package remains `private: true`
 to prevent accidental npm-registry publication; this does not restrict the
 Apache license or public GitHub downloads. A future registry release is a

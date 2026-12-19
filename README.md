@@ -69,10 +69,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.3.46:
+Pin the current tag, Halo v0.3.47:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.46
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.47
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable
@@ -156,6 +156,13 @@ AI-assisted contributions use the same licensing, testing, and review standards.
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Documentation
+
+### Standalone HUD
+
+Install the `rb-halo-hud` release archive in a Three.js host that owns its
+scene, camera and frame loop. See the [HUD package guide](https://github.com/Rick-Boardman/vr-halo/blob/v0.3.47/packages/hud/README.md).
+Existing Halo apps can use `@rb/halo/hud/system` (browser prefix maps:
+`@rb/halo/src/hud-system.js`) or retain `@rb/halo/hud` for scene integration.
 
 ### Standalone input and spatial math
 

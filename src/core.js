@@ -5,7 +5,7 @@
  * Return value: forwards the createHudSystem return shape defined in ./hud.js.
  * Side effects: none in this barrel; side effects are those of createHudSystem when callers invoke it.
  */
-export { createHudSystem } from "./hud.js?v=hud-fix-1";
+export { createHudSystem } from "./hud-system.js";
 
 /**
  * Purpose: Re-export the canonical scene bootstrap factory from the runtime core entrypoint.
