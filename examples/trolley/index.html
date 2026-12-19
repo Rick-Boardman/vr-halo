@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trolley Lab · Cordova River Line</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="alternate" type="application/json" href="./recipe.json" title="Trolley recipe">
+</head>
+<body>
+<header><a href="https://www.netciv.com/">← NetCiv</a><span>CORDOVA, IL &nbsp; / &nbsp; RIVER LINE</span><a href="./recipe.json">Recipe ↗</a></header>
+<main>
+<div class="heading"><div><h1>Trolley Lab</h1><p>Can a trolley stop on the line when its camera sees the past?</p></div>
+<div class="modes" aria-label="View"><button id="flat" aria-pressed="true">Diagram</button><button id="space" aria-pressed="false">3D model</button><button id="vr" disabled>Enter VR</button></div></div>
+<p id="notice" role="alert"></p>
+<section id="stage" aria-label="River Line simulation">
+<svg viewBox="0 0 1000 410" role="img" aria-labelledby="artTitle artDesc" id="art">
+<title id="artTitle">Cordova River Line, car number seven</title>
+<desc id="artDesc">A red electric trolley on a bridge over the Mississippi. Compare the delayed camera in red with the predictive driver in blue. The platform marker is at 60 metres.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#77c3cb"/><stop offset="1" stop-color="#fff0c3"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#498e94"/><stop offset="1" stop-color="#1d5e6d"/></linearGradient>
+ <pattern id="truss" width="100" height="72" patternUnits="userSpaceOnUse" y="306"><path d="M0 0L50 64L100 0M0 0V67H100" fill="none" stroke="#153746" stroke-width="9"/></pattern>
+ <pattern id="windows" width="26" height="32" patternUnits="userSpaceOnUse"><rect x="1" width="22" height="32" rx="2" fill="#173546"/><path d="M2 27L17 0H23L6 32Z" fill="#38616a"/></pattern>
+ <g id="fir"><path d="M0 0l-20 0 12-21h-7l10-18h-5L0-64 11-39H6l10 18H9L22 0Z"/></g>
+ <g id="pole" stroke="#233e44" stroke-width="5"><path d="M0 0V-172M-12-158H26M0-133L20-158"/></g>
+ <g id="car">
+ <path d="M-133-85L-84-130H-49M-124-85L-74-130" stroke="#182e3b" fill="none" stroke-width="4"/>
+ <rect x="-183" y="-85" width="179" height="70" rx="8" fill="currentColor" stroke="#162f3b" stroke-width="3"/>
+ <path d="M-182-79H-5V-42H-182Z" fill="#ffe0a1"/>
+ <rect x="-178" y="-76" width="170" height="30" rx="3" fill="url(#windows)"/>
+ <path d="M-189-82Q-186-94-168-94H-17Q-4-94 1-82Z" fill="#16303c"/>
+ <rect x="-141" y="-101" width="86" height="11" rx="4" fill="#203d45"/>
+ <path d="M-181-23H-5M-181-40H-5" stroke="#ffcc6e" stroke-width="2"/>
+ <rect x="-46" y="-76" width="19" height="58" rx="2" stroke="#fcce87" stroke-width="3" fill="#152f3a"/>
+ <circle cx="-5" cy="-32" r="6" fill="#fffcd2" stroke="#242d2f" stroke-width="2"/>
+ <path d="M-187-15H1" stroke="#102632" stroke-width="7"/>
+ <g fill="#214252" stroke="#102632" stroke-width="5"><circle cx="-155" cy="-10" r="9"/><circle cx="-133" cy="-10" r="9"/><circle cx="-55" cy="-10" r="9"/><circle cx="-33" cy="-10" r="9"/></g>
+ <text x="-103" y="-27" font-size="11" font-weight="bold" fill="#fff4cc" text-anchor="middle">RIVER LINE · 7</text>
+ </g>
+</defs>
+<rect width="1000" height="280" fill="url(#sky)"/>
+<circle cx="722" cy="137" r="93" fill="#ffedb0"/>
+<path fill="#fff3ce" opacity=".82" d="M70 89h201q-7-13-40-12q-17-29-50-15q-32-50-72 7q-35 0-39 20M542 122h248q-12-13-44-11q-27-24-69-7q-51-41-86 4q-29-3-49 14"/>
+<path d="M0 198Q80 116 220 183T435 183T625 185T835 161T1000 166V289H0" fill="#719b8a"/>
+<path d="M0 188Q106 162 246 219T574 215Q646 180 736 218T1000 155V283H0" fill="#44796c"/>
+<g id="forest" fill="#215557"></g>
+<path d="M0 256Q240 292 440 265T1000 254V410H0" fill="url(#water)"/>
+<path stroke="#f8d38a" stroke-width="4" d="M640 282h140m-90 7h102m-144 22h75m-51 16h127m-82 17h40m-84 39h110m-72 10h40"/>
+<path d="M0 168H1000" stroke="#223e46" stroke-width="2"/>
+<g id="poles"></g>
+<rect y="303" width="1000" height="69" fill="url(#truss)"/>
+<path d="M0 303H1000M0 370H1000" stroke="#152e3c" stroke-width="10"/>
+<path d="M94 370v40m367-40v40m373-40v40" stroke="#213e48" stroke-width="40"/>
+<g transform="translate(778 0)">
+ <rect width="204" height="16" y="284" fill="#eeae52"/>
+ <path d="M0 88V310" stroke="#fff5c4" stroke-width="4" stroke-dasharray="8 5"/>
+ <path d="M-10 83H10L0 96Z" fill="#122c3c"/>
+ <rect x="-59" y="48" width="118" height="35" rx="4" fill="#122c3c"/>
+ <text x="0" y="71" text-anchor="middle" fill="#fff3c9" font-size="16" font-weight="bold">STOP · 60 m</text>
+</g>
+<g id="prediction" color="#005995" opacity=".65"><use href="#car"/></g>
+<g id="observed" color="#c94321" transform="translate(520 298)"><use href="#car"/></g>
+<path id="mark" d="M0 279v29" stroke="#9de5ff" stroke-width="7"/>
+<g id="scale" fill="#fff2cc" font-size="13"></g>
+</svg>
+<div id="world" hidden></div>
+<div class="timeline"><button id="run" disabled>Run trial</button><input id="time" aria-label="Replay position" type="range" value="0" min="0" max="1"><output id="clock" for="time">0.00 s</output></div>
+</section>
+<section class="data" aria-label="Experiment">
+<form id="tune"><h2>Build your trolley</h2>
+<label>Approach speed <output for="speed" id="s"></output><input id="speed" type="range"></label>
+<label>Brake strength <output for="brake" id="b"></output><input id="brake" type="range"></label>
+<label>Camera lag <output for="lag" id="l"></output><input id="lag" type="range"></label>
+<div class="modes"><button type="button" id="reset">Reset</button><button type="button" id="share">Copy trial link</button><button type="button" id="save">Save data</button></div>
+</form>
+<div><h2>Compare drivers</h2><div class="scores">
+<div><strong>Delayed camera</strong><output id="red"></output><small id="redInfo"></small></div>
+<div><strong>Prediction</strong><output id="blue"></output><small id="blueInfo"></small></div></div>
+<p id="lesson"></p><div id="result" role="status"></div>
+</div></section>
+<footer>Try setting camera lag to zero. What changes when you double the speed? <br>Illustrative model on level track. For learning only. <a href="https://www.netciv.com/toolkit/">Explore the toolkit ↗</a></footer>
+</main>
+<script type="module" src="./app.mjs"></script>
+</body></html>

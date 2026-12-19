@@ -1,0 +1,14 @@
+{
+  "id":"cordova.car-7","version":1,"title":"River Line No. 7",
+  "units":{"distance":"m","speed":"m/s","deceleration":"m/s²","lag":"ms"},
+  "platform":60,"tolerance":0.5,"hz":50,
+  "components":{
+    "motor":{"speed":[6,12,1],"default":10},
+    "brake":{"deceleration":[1.5,4,0.5],"default":2.5},
+    "camera":{"lag":[0,1000,100],"default":600},
+    "driver":{"modes":["delayed","predicted"]}
+  },
+  "lesson":"What changes when the camera reports an old position? Predict a miss, run both drivers, then change the brakes.",
+  "assumptions":"Level rails, constant approach speed, exact speed measurement and constant deceleration. Educational model only.",
+  "views":["html-svg","three","webxr"],"code":"./model.mjs","example":"./?v=1&speed=10&brake=2.5&lag=600"
+}

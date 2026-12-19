@@ -304,12 +304,12 @@ behavior, backend integration, or exhaustive gameplay correctness.
 ### Migration notes
 
 The peer change below shipped in v0.3.0 and still applies. Pin the current tag,
-`github:Rick-Boardman/vr-halo#v0.3.47`.
+`github:Rick-Boardman/vr-halo#v0.3.48`.
 
 Each is the consumer's own change when it moves onto this peer:
 
 1. Move `three` to exactly `0.185.1` in the same change as the Halo pin
-   (`github:Rick-Boardman/vr-halo#v0.3.47`); TypeScript consumers move `@types/three`
+   (`github:Rick-Boardman/vr-halo#v0.3.48`); TypeScript consumers move `@types/three`
    to 0.185. Keep one Three.js instance.
 2. Use `troika-three-text` 0.52.4 (Halo's peer). 0.49.0 breaks on 0.185.1.
 3. Consumers whose import map loads three or troika from esm.sh (chorus, demo, helix,

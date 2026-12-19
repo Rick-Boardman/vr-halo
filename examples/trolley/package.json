@@ -1,0 +1,9 @@
+{
+  "name": "cordova-trolley-lab",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@rb/arcade-simulation": "https://github.com/Rick-Boardman/vr-arcade/releases/download/v0.16.0/rb-arcade-simulation-0.1.0.tgz"
+  }
+}

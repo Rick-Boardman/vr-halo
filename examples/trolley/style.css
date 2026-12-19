@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f5efe0;color:#12333e;font:17px/1.48 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px max(4vw,(100vw - 1110px)/2);background:#112e3b;color:#ffedbc;font:bold 13px monospace;letter-spacing:.05em}
+a{color:inherit}main{width:min(92%,1110px);margin:26px auto 50px}
+.heading,.timeline,.modes,.scores{display:flex;align-items:center;gap:10px}
+.heading{justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+h1,h2,p{margin:0}h1{font:900 clamp(44px,6vw,76px)/1.1 Georgia,serif;letter-spacing:-.05em}
+h2{font:700 26px Georgia,serif;margin-bottom:14px}
+button{background:transparent;border:1px solid #547077;border-radius:6px;color:inherit;font:700 15px system-ui;padding:10px 15px;min-height:44px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#143540;color:white}
+:disabled{opacity:.65;cursor:default}button:focus-visible,input:focus-visible{outline:4px solid #cf5930;outline-offset:4px}
+#stage{border-radius:16px;overflow:hidden;background:#112e3b;color:#fff6de}
+svg,canvas{display:block;width:100%}#world{aspect-ratio:1000/410}
+.timeline{padding:14px 22px;gap:20px}
+#run{background:#ffbf58;color:#122d38;min-width:112px}
+input{width:100%;cursor:pointer;accent-color:#b54021;min-height:28px;margin:0}
+#time{accent-color:#ffbf58;min-width:20px}output{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:bold}
+.data{display:grid;grid-template-columns:2fr 3fr;gap:5%;margin-top:24px}
+label{display:grid;grid-template-columns:1fr auto;font-size:16px;font-weight:600;margin-bottom:8px}
+label input{grid-column:1/-1}
+.scores{align-items:stretch;margin-bottom:14px}
+.scores div{flex:1;border-top:5px solid #b7381b;color:#923519;padding:8px 0}
+.scores div+div{color:#145b81;border-color:#1d739f}
+.scores output,small{display:block}.scores output{font-size:clamp(19px,2.2vw,32px)}
+#result{font-weight:bold;margin-top:9px}footer{border-top:1px solid #819093;margin-top:26px;padding-top:18px;font-size:15px}
+#notice:not(:empty){padding:10px;background:#ffe0a4;margin-bottom:10px}
+@media(max-width:740px){header span{display:none}.data{grid-template-columns:1fr;gap:22px}.data>div{grid-row:1}.timeline{gap:9px;padding:10px}#run{min-width:84px}button{padding:8px;font-size:14px}#world{aspect-ratio:1.6}main{margin-top:14px}.modes{flex-wrap:wrap}.scores{font-size:14px}#clock{font-size:14px}body{font-size:16px}}

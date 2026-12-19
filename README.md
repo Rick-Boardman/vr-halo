@@ -40,6 +40,19 @@ Open http://127.0.0.1:8080/examples/chat-panel/. No account, API key, private
 repository, neighboring checkout, or cloud deployment is required. WebXR needs
 HTTPS outside localhost and a compatible browser/device.
 
+## Canvas-free presentation
+
+Import `createDomView` from `@rb/halo/dom`. Bind a trusted HTML or SVG template to pure
+state projections. A binding selects one element, reads a frame and writes text,
+visibility, a gauge value or SVG geometry. No document globals, frame scheduler,
+Three.js or WebGL are required to import it. Keep controls native, expose a text
+summary, and let the host schedule renders and remove its template on disposal.
+See [Trolley Lab](examples/trolley/index.html) and its [recipe](examples/trolley/recipe.json).
+Run `npm ci --prefix examples/trolley --ignore-scripts` before serving the example
+with `npm start`. The pinned Arcade Simulation archive is an example dependency only.
+Visit `/examples/trolley/` and run `node --test examples/trolley/model.test.mjs`.
+The lab uses a fixed-step toy model. Never use it for vehicle control.
+
 ## Environment helpers
 
 Import `daylight(hour, offset)`, `phaseLight(time, count, fade)` and `fitPanel(x, y, width, height, viewportWidth, viewportHeight, inset)` from `@rb/halo/src/environment.js`. The first two return solar angles and twilight weights or phase indices and a smooth blend for any renderer. For example, sample `phaseLight(days / 3)` for four three-day seasons. Panel bounds use CSS pixels. These pure helpers own no scene or event listeners.
@@ -69,10 +82,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.3.47:
+Pin the current tag, Halo v0.3.48:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.47
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.48
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable
