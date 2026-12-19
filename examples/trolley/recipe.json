@@ -2,6 +2,15 @@
   "id":"cordova.car-7","version":1,"title":"River Line No. 7",
   "units":{"distance":"m","speed":"m/s","deceleration":"m/s²","lag":"ms"},
   "platform":60,"tolerance":0.5,"hz":50,
+  "challenge":{
+    "day":1,"name":"Call the stop","url":"./?day=1",
+    "task":"Pick the nearest overshoot in metres for the delayed driver before each run.",
+    "rounds":[
+      {"speed":8,"lag":500,"brake":2,"choices":[2,4,8]},
+      {"speed":12,"lag":500,"brake":3,"choices":[6,9,12]},
+      {"speed":10,"lag":900,"brake":4,"choices":[3,6,9]}
+    ]
+  },
   "components":{
     "motor":{"speed":[6,12,1],"default":10},
     "brake":{"deceleration":[1.5,4,0.5],"default":2.5},

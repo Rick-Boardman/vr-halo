@@ -57,13 +57,13 @@ export function createWorld(host,advance,toggle,changeLag){
   function render(f){
     red.position.x=line(f.red.x);blue.position.x=line(f.blue.x);
     const text="Camera "+f.red.x.toFixed(1)+" m    /    Prediction "+f.blue.x.toFixed(1)+" m";
-    const caption="No. 7    ·    "+Math.round(1000*f.lagDistance/f.delayed.frames[0].v)+" ms delay    ·    Stop at 60 m";
+    const caption=f.challenge?.label||"No. 7    ·    "+Math.round(1000*f.lagDistance/f.delayed.frames[0].v)+" ms delay    ·    Stop at 60 m";
     if(last===text+caption)return;
     last=text+caption;
     ctx.fillStyle="#102e39";ctx.fillRect(0,0,1024,192);
-    ctx.textAlign="center";ctx.fillStyle="#ffbe50";ctx.font="bold 38px sans-serif";ctx.fillText(caption,512,49);
+    ctx.textAlign="center";ctx.fillStyle="#ffbe50";ctx.font="bold 38px sans-serif";ctx.fillText(caption,512,49,970);
     ctx.fillStyle="white";ctx.font="bold 41px sans-serif";ctx.fillText(text,512,111);
-    ctx.font="29px sans-serif";ctx.fillText("Left trigger changes delay    /    Right runs, pauses or replays",512,163);
+    ctx.font="29px sans-serif";ctx.fillText(f.challenge?.help||"Left trigger changes delay    /    Right runs, pauses or replays",512,163);
     texture.needsUpdate=true;
   }
   function resize(){

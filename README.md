@@ -42,6 +42,12 @@ HTTPS outside localhost and a compatible browser/device.
 
 ## Canvas-free presentation
 
+[Day 1 · Call the stop](https://www.netciv.com/trolley-lab/?day=1) uses the
+same simulated camera delay and braking model in SVG, 3D and WebXR. The
+machine-readable rounds and units are in `examples/trolley/recipe.json`.
+Use `compare(recipe,round).delayed.error` to check a prediction. A challenge
+link starts a fresh run. Scores stay in the open page.
+
 Import `createDomView` from `@rb/halo/dom`. Bind a trusted HTML or SVG template to pure
 state projections. A binding selects one element, reads a frame and writes text,
 visibility, a gauge value or SVG geometry. No document globals, frame scheduler,

@@ -36,13 +36,58 @@ const view=createDomView(document,[
   ])
 ]);
 let runs,tick=0,end,playing=false,epoch,world,flat=true;
+const rounds=recipe.challenge.rounds;
+let round=-1,pick=0,points=0,locked=false,verdict="";
+function challenge(index){
+  if(index===0)points=0;
+  round=index;
+  locked=false;verdict="";pick=0;
+  const active=index>=0;
+  for(const key of [...Object.keys(fields),"time","save"])el(key).disabled=active;
+  el("play").textContent=active?"Free lab":"Play challenge";
+  el("choices").replaceChildren();
+  if(active){
+    const {speed,brake,lag,choices}=rounds[index];
+    config={speed,brake,lag};
+    for(const [i,value] of choices.entries()){
+      const button=document.createElement("button");
+      button.textContent=value+" m";
+      button.onclick=()=>{pick=i;paint()};
+      el("choices").append(button);
+    }
+  }else{
+    config=configure(recipe,new URLSearchParams());
+    el("prompt").textContent="Predict the red trolley’s overshoot in three trials.";
+  }
+  rebuild();
+}
+function question(){
+  const guess=rounds[round].choices[pick];
+  if(tick===end&&!verdict){
+    const hit=Math.abs(guess-runs.delayed.error)<recipe.tolerance;
+    if(hit)points++;
+    verdict=(hit?"Correct":"You chose "+guess+" m")+" · "+runs.delayed.error.toFixed(1)+" m long · Score "+points+"/"+rounds.length;
+    el("lesson").textContent=config.speed+" m/s × "+config.lag/1000+" seconds = "+runs.lagDistance.toFixed(1)+" m of unseen travel. Prediction compensates for it.";
+  }
+  const label="Round "+(round+1)+"/"+rounds.length+" · "+config.speed+" m/s · "+config.lag+" ms";
+  el("prompt").textContent=verdict||label+" · How far past the line?";
+  for(const [i,b] of Array.from(el("choices").children).entries()){
+    b.disabled=locked;
+    b.setAttribute("aria-pressed",String(i===pick));
+  }
+  return {label:verdict||label+" · Guess "+guess+" m",
+    help:verdict?"Right trigger continues":locked?"Right trigger pauses or resumes":"Left cycles guesses · Right locks and runs"};
+}
 function paint(){
   const sample=r=>r.frames[Math.min(tick,r.frames.length-1)];
   const frame={...runs,tick,red:sample(runs.delayed),blue:sample(runs.predicted)};
+  if(round>=0)frame.challenge=question();
   view.render(frame);
   world?.render(frame);
   el("run").textContent=playing?"Pause":tick===end?"Replay":tick?"Resume":"Run trial";
-  el("result").textContent=tick===end?"Camera: "+display(runs.delayed)+". Prediction: "+display(runs.predicted)+".":"";
+  if(round>=0&&!locked)el("run").textContent="Lock & run";
+  if(verdict)el("run").textContent=round===rounds.length-1?"Play again":"Next round";
+  el("result").textContent=verdict||(tick===end?"Camera: "+display(runs.delayed)+". Prediction: "+display(runs.predicted)+".":"");
 }
 el("save").onclick=()=>{
   const data={recipe,config,forkTick:runs.fork,drivers:{}};
@@ -68,10 +113,12 @@ function rebuild(){
   end=runs.delayed.frames.length-1;
   el("time").max=end;
   tick=0;
-  el("lesson").textContent="At "+config.speed+" m/s the trolley travels "+runs.lagDistance.toFixed(1)+" m during the camera delay. The blue driver adds that distance to the reading. Both need "+runs.distance.toFixed(1)+" m to brake. Aim within 0.5 m.";
+  el("lesson").textContent=round>=0?"Choose the nearest distance, then lock your guess. Both drivers use the same brakes.":"At "+config.speed+" m/s the trolley travels "+runs.lagDistance.toFixed(1)+" m during the camera delay. The blue driver adds that distance to the reading. Both need "+runs.distance.toFixed(1)+" m to brake. Aim within 0.5 m.";
   paint();
 }
 function toggle(){
+  if(verdict){challenge((round+1)%rounds.length);return;}
+  if(round>=0)locked=true;
   if (tick===end)tick=0;
   playing=!playing;
   epoch=performance.now()-tick*1000/recipe.hz;
@@ -91,11 +138,12 @@ function loop(now){
 }
 for(const id of Object.keys(fields))el(id).oninput=()=>{config[id]=Number(el(id).value);rebuild()};
 el("run").onclick=toggle;
-el("reset").onclick=()=>{config=configure(recipe,new URLSearchParams());rebuild()};
+el("play").onclick=()=>challenge(round<0?0:-1);
+el("reset").onclick=()=>challenge(round<0?-1:0);
 el("time").oninput=e=>{playing=false;tick=Number(e.target.value);paint()};
 el("share").onclick=async()=>{
   const url=new URL(location.href);
-  url.search=new URLSearchParams({v:recipe.version,...config});
+  url.search=new URLSearchParams(round>=0?{day:1}:{v:recipe.version,...config});
   history.replaceState(null,"",url);
   try{await navigator.clipboard.writeText(url.href);el("notice").textContent="Trial link copied."}
   catch{el("notice").textContent="Copy the trial link from the address bar."}
@@ -115,6 +163,10 @@ async function space(){
   try{
     const {createWorld}=await import("./world.mjs");
     world??=createWorld(el("world"),advance,toggle,()=>{
+      if(round>=0){
+        if(!locked){pick=(pick+1)%rounds[round].choices.length;paint();}
+        return;
+      }
       config.lag=(config.lag+200)%1200;
       if(config.lag>1000)config.lag=0;
       rebuild();
@@ -138,7 +190,8 @@ el("vr").onclick=async()=>{
 window.addEventListener("pagehide",event=>{
   if(!event.persisted){world?.dispose();view.dispose()}
 });
-rebuild();
+if(new URLSearchParams(location.search).get("day")==="1")challenge(0);
+else rebuild();
 el("run").disabled=false;
 requestAnimationFrame(loop);
 if(navigator.xr && await navigator.xr.isSessionSupported("immersive-vr").catch(()=>false)){
