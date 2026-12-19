@@ -264,21 +264,29 @@ export function createHudTextEditor({
     return true;
   }
 
-  async function copySelectionToClipboard() {
-    const r = getSelectionRange();
-    if (!r) return false;
-    const { startX, startY, endX, endY } = r;
-    let text = "";
-    if (startY === endY) {
-      text = (lines[startY] ?? "").slice(startX, endX);
-    } else {
-      const parts = [];
-      parts.push((lines[startY] ?? "").slice(startX));
-      for (let y = startY + 1; y < endY; y++) parts.push(lines[y] ?? "");
-      parts.push((lines[endY] ?? "").slice(0, endX));
-      text = parts.join("\n");
-    }
-    return copyTextToClipboard(text);
+  function selectionText({ startX, startY, endX, endY }) {
+    if (startY === endY) return (lines[startY] ?? "").slice(startX, endX);
+    const parts = [(lines[startY] ?? "").slice(startX)];
+    for (let y = startY + 1; y < endY; y++) parts.push(lines[y] ?? "");
+    parts.push((lines[endY] ?? "").slice(0, endX));
+    return parts.join("\n");
+  }
+
+  async function copySelectionToClipboard({ cut = false } = {}) {
+    const range = getSelectionRange();
+    if (!range) return;
+    const text = selectionText(range);
+    const copied = await copyTextToClipboard(text);
+    if (!cut || !copied || !focused) return;
+
+    // The clipboard can settle after the user edits or selects something else.
+    const current = getSelectionRange();
+    if (!current || !samePos(range.startX, range.startY, current.startX, current.startY)
+      || !samePos(range.endX, range.endY, current.endX, current.endY)
+      || selectionText(current) !== text) return;
+    deleteSelectionIfAny();
+    render();
+    notifyDirty();
   }
 
   function renderCaretAndSelection() {
@@ -733,11 +741,7 @@ export function createHudTextEditor({
         return true;
       }
       if (hasSelection()) {
-        copySelectionToClipboard().then(() => {
-          deleteSelectionIfAny();
-          render();
-          notifyDirty();
-        });
+        void copySelectionToClipboard({ cut: true });
         e.preventDefault();
       }
       return true;
@@ -1167,6 +1171,7 @@ export function createHudTextEditor({
   window.addEventListener("mouseup", onMouseUp, { passive: true });
 
   function dispose() {
+    focused = false;
     mic?.dispose();
     systemKeyboard.close();
     window.removeEventListener("keydown", onKeyDown, true);

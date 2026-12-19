@@ -20,9 +20,9 @@ globalThis.window = {
   clearInterval,
 };
 
-function key(name) {
+function key(name, modifiers = {}) {
   const event = new Event("keydown", { cancelable: true });
-  event.key = name;
+  Object.assign(event, { key: name }, modifiers);
   event.preventDefault = () => {};
   window.dispatchEvent(event);
 }
@@ -223,6 +223,79 @@ test("typing replaces a dragged selection and leaves the new character", () => {
     editor.dispose();
   }
 });
+
+function cutFixture(t, writeText, initialText = "draft") {
+  t.mock.getter(globalThis, "navigator", () => ({ clipboard: { writeText } }));
+  const env = harness();
+  const editor = createHudTextEditor({
+    renderer: env.renderer, hudSystem: env.hudSystem, windowKey: "chat", initialText,
+  });
+  t.after(() => editor.dispose());
+  editor.focus();
+  return editor;
+}
+
+test("a failed cut leaves the selected draft intact and selected", async t => {
+  const editor = cutFixture(t, async () => { throw new Error("Cannot copy"); });
+  key("a", { ctrlKey: true });
+  key("x", { ctrlKey: true });
+  await new Promise(setImmediate);
+  assert.equal(editor.getText(), "draft");
+  key("!");
+  assert.equal(editor.getText(), "!", "typing still replaces the original selection");
+});
+
+test("a successful cut copies and removes the entire multiline selection", async t => {
+  const writes = [];
+  const editor = cutFixture(t, async text => { writes.push(text); }, "one\ntwo");
+  key("a", { metaKey: true });
+  key("x", { metaKey: true });
+  await new Promise(setImmediate);
+  assert.deepEqual(writes, ["one\ntwo"]);
+  assert.equal(editor.getText(), "");
+});
+
+test("a delayed cut does not erase identical text selected at a different position", async t => {
+  const copy = Promise.withResolvers();
+  let written;
+  const editor = cutFixture(t, text => { written = text; return copy.promise; }, "aa");
+  key("Home");
+  key("ArrowRight", { shiftKey: true });
+  key("x", { ctrlKey: true });
+  key("End");
+  key("ArrowLeft", { shiftKey: true });
+  copy.resolve();
+  await new Promise(setImmediate);
+  assert.equal(written, "a");
+  assert.equal(editor.getText(), "aa");
+  key("!");
+  assert.equal(editor.getText(), "a!", "the new selection is untouched");
+});
+
+test("a delayed cut does not erase replacement text at the same offsets", async t => {
+  const copy = Promise.withResolvers();
+  const editor = cutFixture(t, () => copy.promise);
+  key("a", { ctrlKey: true });
+  key("x", { ctrlKey: true });
+  editor.setText("fresh");
+  key("a", { ctrlKey: true });
+  copy.resolve();
+  await new Promise(setImmediate);
+  assert.equal(editor.getText(), "fresh");
+});
+
+for (const endFocus of ["blur", "dispose"]) {
+  test(`a delayed cut does not mutate the editor after ${endFocus}`, async t => {
+    const copy = Promise.withResolvers();
+    const editor = cutFixture(t, () => copy.promise);
+    key("a", { ctrlKey: true });
+    key("x", { ctrlKey: true });
+    editor[endFocus]();
+    copy.resolve();
+    await new Promise(setImmediate);
+    assert.equal(editor.getText(), "draft");
+  });
+}
 
 class FakeRecognition {
   static last = null;
