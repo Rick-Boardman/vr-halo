@@ -69,10 +69,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.3.44:
+Pin the current tag, Halo v0.3.45:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.44
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.3.45
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable
@@ -156,6 +156,13 @@ AI-assisted contributions use the same licensing, testing, and review standards.
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Documentation
+
+### Standalone controls
+
+Use `@rb/halo/controls` for navigation without loading the scene runtime.
+Browser import maps with a Halo prefix can use `@rb/halo/src/controls/index.js`.
+The same source ships independently as [Halo Controls](src/controls/README.md).
+Existing navigation and input paths forward to the same implementations.
 
 ### Ground and board navigation
 

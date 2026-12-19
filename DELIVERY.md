@@ -7,7 +7,9 @@ fonts/data retain the terms in [THIRD_PARTY.md](THIRD_PARTY.md).
 Run `npm run build`, `npm run test:browser`, `npm run audit:release`, then
 `npm run pack:deliverable`. The delivery contains a versioned tarball and a
 manifest with SHA-256, exports, files, and peer requirements under `dist/`.
-Check the actual contents with `npm pack --dry-run`.
+The same command builds a separate tarball and manifest for `@rb/halo-controls`
+from `src/controls`. Version that package when its contents change. Check both
+with `npm pack --dry-run` and `npm pack ./src/controls --dry-run`.
 
 Downloads are attached to GitHub Releases. The package remains `private: true`
 to prevent accidental npm-registry publication; this does not restrict the
