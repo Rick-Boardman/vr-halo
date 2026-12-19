@@ -4,6 +4,13 @@ import {readFileSync} from "node:fs";
 import {compare,configure} from "./model.mjs";
 const car=JSON.parse(readFileSync(new URL("recipe.json",import.meta.url)));
 
+test("each challenge has exactly one correct choice from the simulation",()=>{
+  for(const round of car.challenge.rounds){
+    const {delayed}=compare(car,round);
+    assert.deepEqual(round.choices.filter(x=>Math.abs(x-delayed.error)<car.tolerance),[round.speed*round.lag/1000]);
+  }
+});
+
 test("one approach forks into measured and predicted stops",()=>{
   const runs=compare(car,{});
   assert.equal(runs.fork,200);

@@ -23,5 +23,10 @@ label input{grid-column:1/-1}
 .scores div+div{color:#145b81;border-color:#1d739f}
 .scores output,small{display:block}.scores output{font-size:clamp(19px,2.2vw,32px)}
 #result{font-weight:bold;margin-top:9px}footer{border-top:1px solid #819093;margin-top:26px;padding-top:18px;font-size:15px}
+#challenge{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;background:#ffe4a6;border-radius:12px;margin-bottom:16px}
+#challenge>div:first-child{flex:1 1 260px}
+#challenge strong{font:700 14px monospace;letter-spacing:.06em}
+#play{background:#143540;color:white}
+#choices:empty{display:none}
 #notice:not(:empty){padding:10px;background:#ffe0a4;margin-bottom:10px}
 @media(max-width:740px){header span{display:none}.data{grid-template-columns:1fr;gap:22px}.data>div{grid-row:1}.timeline{gap:9px;padding:10px}#run{min-width:84px}button{padding:8px;font-size:14px}#world{aspect-ratio:1.6}main{margin-top:14px}.modes{flex-wrap:wrap}.scores{font-size:14px}#clock{font-size:14px}body{font-size:16px}}

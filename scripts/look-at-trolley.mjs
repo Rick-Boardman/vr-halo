@@ -76,6 +76,17 @@ try{
     }
     await click("flat");
     await page.waitForSelector("#art");
+    await page.goto(new URL("?day=1",url).href);
+    for(const [index,choice] of [4,6,9].entries()){
+      await page.locator("#choices").getByText(choice+" m",{exact:true}).click();
+      await click("run");
+      assert.ok(await page.locator("#choices button").first().isDisabled());
+      await page.waitForFunction(n=>document.querySelector("#result").textContent.includes("Score "+n+"/3"),index+1);
+      await click("run");
+    }
+    assert.match(await page.innerText("#prompt"),/Round 1/);
+    await click("play");
+    assert.ok(await page.locator("#lag").isEnabled());
     assert.deepEqual(errors,[]);
     console.log(mobile?"Touch":"Desktop and emulated Quest 3","passed",url);
     await ctx.close();
