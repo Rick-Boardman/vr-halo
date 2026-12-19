@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blacksmith · NetCiv Day 02</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="alternate" href="./recipe.json" type="application/json" title="Forge recipe">
+<script type="importmap">{"imports":{"@rb/arcade/presentation":"./node_modules/@rb/arcade/src/presentation.js"}}</script>
+</head><body>
+<nav><a href="https://www.netciv.com/">NETCIV</a><span>DAILY CHALLENGE &nbsp; / &nbsp; 02</span><a href="./recipe.json">Recipe ↗</a></nav>
+<main>
+<header><h1>Blacksmith</h1><div class="buttons">
+<button id="flat" aria-pressed="true">Diagram</button><button id="space" aria-pressed="false">3D</button><button id="vr" disabled>VR</button>
+<button id="audio" aria-pressed="false">Sound off</button></div></header>
+<section class="bench">
+<div class="label"><strong>01 &nbsp; / &nbsp; LEAF SPRING</strong><span id="progress">0 / 5 blows</span></div>
+<svg id="art" viewBox="0 0 960 400" role="img" aria-label="Hammer and glowing steel on an anvil. Dashed marks show the desired thickness.">
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#101d26"/><stop offset="1" stop-color="#483131"/></linearGradient>
+<linearGradient id="steel" x2=".1" y2="1"><stop stop-color="#b4b7ae"/><stop offset=".18" stop-color="#697782"/><stop offset=".23" stop-color="#394753"/><stop offset="1" stop-color="#18242e"/></linearGradient>
+<linearGradient id="iron" x2="0" y2="1"><stop stop-color="#fff3a2"/><stop offset=".28" stop-color="#ffba42"/><stop offset=".86" stop-color="#f75a1f"/><stop offset="1" stop-color="#b63515"/></linearGradient>
+<linearGradient id="wood" x2="0" y2="1"><stop stop-color="#ebab62"/><stop offset=".5" stop-color="#9f5326"/><stop offset="1" stop-color="#512d23"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ff6925" stop-opacity=".68"/><stop offset="1" stop-color="#ed4711" stop-opacity="0"/></radialGradient>
+<pattern id="bricks" width="128" height="68" patternUnits="userSpaceOnUse"><path d="M0 0H128M0 34H128M64 0V34M0 34V68" fill="none" stroke="#010e15" stroke-width="5" opacity=".22"/></pattern>
+<g id="chain"><rect x="-6" width="12" height="26" rx="6" fill="none" stroke="#677078" stroke-width="4"/><path d="M0 22v14" stroke="#3e4749" stroke-width="5"/></g>
+</defs>
+<path fill="url(#wall)" d="M0 0H960V400H0z"/><path fill="url(#bricks)" d="M0 0H960V400H0z"/>
+<g id="chains" opacity=".55"></g>
+<path d="M0 360H960V400H0z" fill="#17181b"/>
+<ellipse cx="480" cy="383" rx="325" ry="17" fill="#111315"/>
+<ellipse cx="480" cy="250" rx="450" ry="198" fill="url(#glow)"/>
+<path d="M163 273H817L799 311Q676 311 631 350L720 365V385H245V365L322 350Q287 309 178 311Q105 307 46 269Z" fill="url(#steel)" stroke="#161d23" stroke-width="4"/>
+<path d="M161 271H818L810 284H163z" fill="#d89f71"/>
+<path d="M338 353Q397 318 614 327L590 350Z" fill="#212930"/>
+<g id="zones"></g>
+<g id="hammer">
+<rect x="-9" y="-91" width="245" height="25" rx="9" fill="url(#wood)" stroke="#392121" stroke-width="3"/>
+<path d="M-34-131H32L41-118V-87L30-72V-48L43-27V-7L36 0H-36L-43-7V-27L-30-48V-72L-41-87V-118Z" fill="url(#steel)" stroke="#152128" stroke-width="4"/>
+<path d="M-40-23H40V-7L34 0H-34L-40-7Z" fill="#aab2af"/>
+<path d="M-31-120H28L35-111H-34Z" fill="#d4d9cb"/><circle cy="-80" r="12" fill="#25303b" stroke="#879494" stroke-width="3"/>
+<g fill="#653d31" stroke="#352321" stroke-width="2"><path d="M165-108Q202-135 242-92L297-54L254 4L162-46Z"/>
+<rect x="139" y="-107" width="25" height="57" rx="12"/><rect x="162" y="-114" width="25" height="60" rx="12"/><rect x="185" y="-111" width="24" height="56" rx="12"/><rect x="208" y="-104" width="22" height="50" rx="11"/>
+<path d="M153-53Q135-70 147-77Q158-85 184-59L210-51L191-34Z" fill="#955936"/></g>
+</g>
+<g id="sparks"></g>
+</svg>
+<div id="world" hidden></div>
+<div class="stats"><span id="zone"></span><span id="heat"></span><b id="score"></b></div>
+</section>
+<section class="controls">
+<div><strong id="goal">Hit inside the gold band</strong>
+<div id="meter" aria-hidden="true"><i id="band"></i><i id="needle"></i></div>
+<div class="ends"><span>LIGHT</span><span>HEAVY</span></div></div>
+<button id="strike" disabled>Strike</button>
+</section>
+<div class="buttons"><button id="prev" aria-label="Previous zone">←</button><button id="next">Next zone →</button>
+<button id="steady" aria-pressed="false">Steady mode</button><button id="reset">Restart</button></div>
+<label id="manual" hidden>Swing strength <input id="power" type="range" min="0" max="100" value="50"><output id="pct">50%</output></label>
+<p id="result" role="status">Strike once per zone. Match the dashed outline. Each blow cools the steel.</p>
+<p id="error" role="alert"></p>
+<details><summary>How to play and why it works</summary><p>Press Space or Strike when the white marker reaches gold. Use the arrows to change zones. Steady mode lets you choose a strength without a timer. In VR, the left trigger changes zones or cycles strength in steady mode. The right trigger strikes or restarts.</p>
+<p>A higher swing delivers more energy. Hotter steel compresses more. The model conserves cross-sectional area by letting steel spread sideways. Each zone starts at 20 points and loses 5 per millimetre off target. This is a simplified experiment.</p></details>
+<footer><a href="/trolley-lab/?day=1">← Day 1 · Call the stop</a><a href="/toolkit/">Explore the toolkit ↗</a></footer>
+</main><script type="module" src="./app.mjs"></script></body></html>
