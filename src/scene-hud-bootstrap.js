@@ -6,7 +6,7 @@ import { navigationProfile } from "./navigation/profiles.js";
 import { createSceneRig } from "./rig.js";
 import { createSceneNavigation } from "./navigation/scene-navigation.js";
 import { createXrControllers } from "./xr-controllers.js";
-import { createHudSystem } from "./hud.js?v=hud-fix-1";
+import { createHudSystem } from "./hud-system.js";
 import { createRemoteLogAdapter } from "./remote-log-adapter.js";
 import { createQualityCalibration } from "./quality-calibration.js";
 

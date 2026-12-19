@@ -1,0 +1,40 @@
+{
+  "name": "@rb/halo-hud",
+  "version": "0.1.0",
+  "description": "WebGL and WebXR windows, text, forms and pointer interaction for a host Three.js scene.",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "Richard Boardman",
+  "exports": {
+    ".": "./src/hud-system.js",
+    "./windows": "./src/hud-window-model.js",
+    "./presets": "./src/hud-window-presets.js",
+    "./layout": "./src/hud-layout-policy.js",
+    "./desktop-layout": "./src/hud-desktop-layout.js",
+    "./forms": "./src/hud-form-controls.js",
+    "./appearance": "./src/hud-appearance.js",
+    "./skin": "./src/hud-window-skin-runtime.js",
+    "./panels": "./src/hud-floating-panels.js",
+    "./editor": "./src/hud-text-editor.js",
+    "./settings": "./src/hud-settings-window.js",
+    "./path-camera": "./src/hud-path-camera.js"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY.md",
+    "HUD-WINDOW-SKINNING.md",
+    "SYSTEM-KEYBOARD.md"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "three": "0.185.1",
+    "troika-three-text": "^0.52.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rick-Boardman/vr-halo.git"
+  }
+}
