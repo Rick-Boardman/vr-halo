@@ -1,0 +1,29 @@
+{
+  "name": "@rb/halo-spatial",
+  "version": "0.1.0",
+  "description": "Camera framing, pointer coordinates, scalar math and spatial batching",
+  "type": "module",
+  "license": "Apache-2.0",
+  "private": true,
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.js",
+    "./view-layout": "./view-layout.js",
+    "./pointer-coordinates": "./pointer-coordinates.js",
+    "./scalar-math": "./scalar-math.js",
+    "./spatial-batches": "./spatial-batches.js"
+  },
+  "files": [
+    "index.js",
+    "view-layout.js",
+    "pointer-coordinates.js",
+    "scalar-math.js",
+    "spatial-batches.js",
+    "NOTICE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rick-Boardman/vr-halo.git",
+    "directory": "src/spatial"
+  }
+}

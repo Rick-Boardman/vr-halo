@@ -1,6 +1,6 @@
 {
   "name": "@rb/halo-controls",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Renderer-independent navigation profiles, motion and input controls for Halo.",
   "type": "module",
   "license": "Apache-2.0",
@@ -12,7 +12,7 @@
     "./surface": "./navigation/surface-navigation.js",
     "./bindings": "./navigation/profile-input.js"
   },
-  "files": ["index.js", "input", "navigation", "NOTICE"],
+  "files": ["index.js", "input/keyboard.js", "input/sticks.js", "input/travel.js", "navigation", "NOTICE"],
   "repository": {
     "type": "git",
     "url": "https://github.com/Rick-Boardman/vr-halo.git",
