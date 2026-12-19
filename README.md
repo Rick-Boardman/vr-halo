@@ -42,6 +42,14 @@ HTTPS outside localhost and a compatible browser/device.
 
 ## Canvas-free presentation
 
+[Day 2 · Blacksmith](https://www.netciv.com/blacksmith/) uses the released
+Arcade presentation grip and projects the same forge state into SVG, 3D and
+WebXR. The example owns the five-zone score, cooling model and sound. Read
+`examples/blacksmith/recipe.json` and run `npm ci --prefix examples/blacksmith --ignore-scripts`
+before `node scripts/look-at-blacksmith.mjs`. The test covers touch, keyboard,
+the steady mode, a perfect profile and headset trigger controls.
+Use `node scripts/stage-blacksmith.mjs` to build the standalone web tree.
+
 [Day 1 · Call the stop](https://www.netciv.com/trolley-lab/?day=1) uses the
 same simulated camera delay and braking model in SVG, 3D and WebXR. The
 machine-readable rounds and units are in `examples/trolley/recipe.json`.

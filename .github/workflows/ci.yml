@@ -19,5 +19,8 @@ jobs:
       - run: npm ci --prefix examples/trolley --ignore-scripts
       - run: node --test examples/trolley/model.test.mjs
       - run: node scripts/look-at-trolley.mjs
+      - run: npm ci --prefix examples/blacksmith --ignore-scripts
+      - run: node --test examples/blacksmith/model.test.mjs
+      - run: node scripts/look-at-blacksmith.mjs
       - run: npm run audit:release
       - run: npm audit --omit=dev

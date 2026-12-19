@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+body{margin:0;background:#10181d;color:#fbefd7;font:17px/1.5 system-ui,sans-serif}
+nav,header,footer,.label,.stats,.ends,.buttons{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav,.label,.ends{font:700 13px monospace;letter-spacing:.09em}
+nav{padding:19px max(4vw,(100vw - 980px)/2);border-bottom:1px solid #35434c;color:#efb96e}
+main{width:min(92%,980px);margin:22px auto 48px}
+a{color:inherit;text-underline-offset:4px}
+h1{font:700 clamp(44px,7vw,78px)/1 Georgia,serif;letter-spacing:-.045em;margin:0}
+header{margin-bottom:20px}
+.buttons{justify-content:flex-start;gap:7px}
+button{background:#202e37;border:1px solid #576470;border-radius:8px;color:inherit;font:bold 15px system-ui;min-height:44px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button:hover,button[aria-pressed=true]{color:#ffd38b;border-color:#edac62;background:#3a332b}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #71e6ce;outline-offset:4px}
+.bench{overflow:hidden;background:#19242c;border:1px solid #42505b;border-radius:16px}
+.label,.stats{padding:13px 20px;color:#efbe85}
+.stats{color:#fff1d6;font-weight:600;font-variant-numeric:tabular-nums}
+#score{color:#7fe6cc}
+svg,canvas{display:block;width:100%}
+#world{aspect-ratio:2.4}
+[hidden]{display:none!important}
+.controls{display:grid;grid-template-columns:1fr minmax(150px,25%);gap:28px;align-items:center;margin:20px 0}
+#meter{height:19px;position:relative;margin:11px 0 9px;border-radius:5px;background:repeating-linear-gradient(to right,#384a55 0 calc(10% - 2px),#1f2b32 calc(10% - 2px) 10%)}
+#meter i{position:absolute;height:100%;border-radius:4px;background:#f1a438}
+#meter #needle{width:6px;height:33px;top:-7px;transform:translateX(-50%);background:white;box-shadow:0 0 0 2px #131c22}
+.ends,details,footer{color:#b6c7ce}
+#strike{background:#ffbc60;color:#221916;font-size:22px;padding:17px}
+#manual{margin-top:15px}input{width:55%;vertical-align:middle;accent-color:#ffc866}
+#result{color:#ffe1a6}summary{cursor:pointer}footer{border-top:1px solid #37444e;padding-top:18px;margin-top:24px}
+@media(max-width:620px){nav,.label,.ends{font-size:11px}nav{padding-block:14px;letter-spacing:0}
+main{margin-top:15px}header{margin-bottom:12px}.label,.stats{padding:11px}.stats{font-size:13px}
+button{font-size:14px;padding:9px}.controls{gap:14px;margin:16px 0;grid-template-columns:1fr 100px}#strike{font-size:17px;padding:14px 6px}
+body{font-size:15px}#world{aspect-ratio:1.5}.buttons{gap:5px}footer{font-size:13px}}
