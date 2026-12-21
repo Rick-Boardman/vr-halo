@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import { createNetCivExampleUsage } from "../netciv-usage.mjs";
+const usage = createNetCivExampleUsage("blacksmith");
 import {createDomView} from "../../src/dom.js";
 import {initial,powerAt,target,impact,strike,cycle,score} from "./model.mjs";
 const el=id=>document.getElementById(id);
@@ -87,6 +89,7 @@ function step(dir){
 const strength=now=>steady?Number(el("power").value)/100:powerAt(recipe,now-epoch);
 function hit(){
   if(swing)return;
+  usage?.pulse();
   if(state.count===n){restart();return;}
   const now=performance.now(),p=strength(now);
   swing={start:now,p,index:state.selected,contact:false};
@@ -126,7 +129,7 @@ function paint(){
 }
 function loop(){if(flat)paint();requestAnimationFrame(loop);}
 function mode(diagram){
-  flat=diagram;
+  flat=diagram;usage?.setMode(flat?"flat":"spatial");
   el("art").hidden=!flat;el("art").style.display=flat?"block":"none";
   el("world").hidden=flat;
   el("flat").setAttribute("aria-pressed",String(flat));
@@ -149,7 +152,7 @@ el("vr").onclick=async()=>{
   el("vr").disabled=true;
   try{
     const session=await navigator.xr.requestSession("immersive-vr");
-    try{await spatial();await world.enter(session);}
+    try{await spatial();await world.enter(session);usage?.setXrSession(session);}
     catch(e){await session.end();throw e;}
   }catch(e){report(e);}
   finally{el("vr").disabled=false;}
@@ -166,7 +169,7 @@ window.addEventListener("keydown",e=>{
   if(!e.repeat)e.code==="Space"?hit():step(e.code==="ArrowLeft"?-1:1);
 });
 window.addEventListener("pagehide",e=>{
-  if(!e.persisted){world?.dispose();audio?.close();view.dispose();}
+  if(!e.persisted){usage?.end();world?.dispose();audio?.close();view.dispose();}
 });
 restart();el("strike").disabled=false;requestAnimationFrame(loop);
 if(await navigator.xr?.isSessionSupported("immersive-vr").catch(()=>false))el("vr").disabled=false;

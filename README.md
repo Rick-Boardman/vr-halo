@@ -295,3 +295,4 @@ and returns help rows. profileBindings validates overrides per profile before
 listeners attach. Store overrides in the host. Gamepad and XR defaults remain.
 In /src/environment.js, applyLook("noon" | "dusk" | "night", { sky, ambient, sun })
 updates an existing background Color, ambient light and directional light.
+`Blacksmith` and `Trolley Lab` send anonymous cumulative open/start/active-time records only from their exact top-level NetCiv HTTPS routes. A real strike starts Blacksmith; running a trial starts Trolley Lab. Background time and idle forge time do not count. Other hosts, embedded pages and local copies send nothing.
