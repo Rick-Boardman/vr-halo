@@ -1,5 +1,13 @@
 # Halo
 
+For stepwise navigation import `gridMotion` from `@rb/halo/src/navigation/grid-step.js`.
+Initialize with integer `x`, `z`, clockwise quarter turns in `facing` and a
+`duration` in seconds (zero for instant moves). Call `step(1,0,allow)` for
+forward or `step(0,1)` for right. Negative values reverse those actions.
+The game supplies `allow(from,to)` for movement. On success use `cell` for
+game events and `sample(dt)` for camera x, z and yaw. While busy, steps
+return false. Free movement and headset look remain independent.
+
 For custom maps enable `zoom: true` on `createKeyboardTravel` to read W/S and X through `readZoom()`, A/D and T/G through `read()`. Call `stopZoom()` on wheel input or reaching the limit. By default, `createKeyboardTravel` in `@rb/halo/src/input/travel.js` reads normalized WASD, doubles speed with either Shift and clears on blur. Call `read()` for chart axes, `pan(camera,target,distance)` for ground movement and `dispose()` on teardown. `travelPace(keys)` reads the same modifier for custom movement. Free-flight rigs retain their configured fast multiplier.
 
 `openFeedback(options)` from `@rb/halo/src/ui/feedback.js` opens a canvas form with a tap keyboard, dictation and a receipt. Any site chooses where its feedback goes, with `configureFeedback(options)` in code or attributes on the body:
