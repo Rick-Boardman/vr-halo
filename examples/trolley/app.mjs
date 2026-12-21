@@ -1,3 +1,5 @@
+import { createNetCivExampleUsage } from "../netciv-usage.mjs";
+const usage = createNetCivExampleUsage("trolley-lab");
 import {createDomView} from "../../src/dom.js";
 import {compare,configure,controls} from "./model.mjs";
 
@@ -102,7 +104,7 @@ el("save").onclick=()=>{
 };
 function rebuild(){
   el("notice").textContent="";
-  playing=false;
+  playing=false;usage?.pause();
   for(const [id,[min,max,step]] of Object.entries(fields)){
     Object.assign(el(id),{min,max,step,value:config[id]});
   }
@@ -121,6 +123,7 @@ function toggle(){
   if(round>=0)locked=true;
   if (tick===end)tick=0;
   playing=!playing;
+  if(playing)usage?.start();else usage?.pause();
   epoch=performance.now()-tick*1000/recipe.hz;
   paint();
 }
@@ -129,7 +132,7 @@ function advance(now){
   const next=Math.min(end,Math.max(tick,Math.floor((now-epoch)*recipe.hz/1000)));
   if(next===tick)return;
   tick=next;
-  if(tick===end)playing=false;
+  if(tick===end){playing=false;usage?.pause();}
   paint();
 }
 function loop(now){
@@ -140,7 +143,7 @@ for(const id of Object.keys(fields))el(id).oninput=()=>{config[id]=Number(el(id)
 el("run").onclick=toggle;
 el("play").onclick=()=>challenge(round<0?0:-1);
 el("reset").onclick=()=>challenge(round<0?-1:0);
-el("time").oninput=e=>{playing=false;tick=Number(e.target.value);paint()};
+el("time").oninput=e=>{playing=false;usage?.pause();tick=Number(e.target.value);paint()};
 el("share").onclick=async()=>{
   const url=new URL(location.href);
   url.search=new URLSearchParams(round>=0?{day:1}:{v:recipe.version,...config});
@@ -149,7 +152,7 @@ el("share").onclick=async()=>{
   catch{el("notice").textContent="Copy the trial link from the address bar."}
 };
 function mode(isFlat){
-  flat=isFlat;
+  flat=isFlat;usage?.setMode(flat?"flat":"spatial");
   el("flat").setAttribute("aria-pressed",String(flat));
   el("space").setAttribute("aria-pressed",String(!flat));
   el("art").setAttribute("aria-hidden",String(!flat));
@@ -182,13 +185,13 @@ el("vr").onclick=async()=>{
     const session=await navigator.xr.requestSession("immersive-vr");
     try{
       if(!world||flat)await space();
-      await world.enter(session);
+      await world.enter(session);usage?.setXrSession(session);
     }catch(e){await session.end();throw e}
   }catch(e){report(e)}
   finally{el("vr").disabled=false}
 };
 window.addEventListener("pagehide",event=>{
-  if(!event.persisted){world?.dispose();view.dispose()}
+  if(!event.persisted){usage?.end();world?.dispose();view.dispose()}
 });
 if(new URLSearchParams(location.search).get("day")==="1")challenge(0);
 else rebuild();
