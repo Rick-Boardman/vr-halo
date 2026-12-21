@@ -1,6 +1,6 @@
 {
   "name": "@rb/halo",
-  "version": "0.3.48",
+  "version": "0.3.49",
   "description": "Browser-native Three.js and WebXR runtime with scene, navigation, input, and WebGL HUD primitives.",
   "private": true,
   "type": "module",
@@ -23,7 +23,8 @@
     "./xr": "./src/xr/index.js",
     "./package.json": "./package.json",
     "./src/*": "./src/*",
-    "./testing/*": "./testing/*"
+    "./testing/*": "./testing/*",
+    "./usage-session": "./src/usage-session.js"
   },
   "files": [
     "src",
