@@ -92,3 +92,17 @@ Tokens may also specify `fieldBorder` and `focus` for button outlines;
 `selection`, `selectionOpacity`, `selectionText`, and `caret` for text editing;
 and `disabledField`, `disabledText`, `hotbarFill`, and `hotbarActive` for
 controls. Themed controls keep their layout and pointer targets.
+
+## Optional app usage timer
+
+Import `createUsageSession` from `@rb/halo/usage-session`. It runs without Three.js or a renderer, including HTML/SVG apps. It sends nothing unless the application supplies a transport; there is no default endpoint or browser identifier. Use an import-map entry pointing to `src/usage-session.js` with browser-native modules.
+
+```js
+const session = createUsageSession({ app: 'example', send: trustedReport });
+session.start('solo'); // call when the game begins, not when the lobby opens
+// session.setXrSession(activeSession) when immersive rendering actually attaches
+// session.pause() / session.resume() for application state
+// session.dispose() on teardown
+```
+
+A transport receives an anonymous page-session ID, app, start flag, mode and cumulative active milliseconds. It should upsert cumulative snapshots, not sum them. For input-driven tools set `idleMs`, then call `pulse()` for actual user interaction; don't attach it to rendering, data refresh, or automatic demo loads. Background pages and unfocused immersive sessions do not accrue time. Use one session per app open; this does not measure unique people. Pausing and resuming multiple rounds adds active intervals to that same session. The host is responsible for tenant attribution, data policy and the opt-in transport.
