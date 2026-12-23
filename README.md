@@ -1,5 +1,16 @@
 # Halo
 
+## Capability families
+
+Choose a family and a module, for example `@rb/halo/runtime/core`. Each package export resolves to the same implementation as its short path. Existing imports remain valid. For native browser modules map the chosen entry to its file in package.json or retain the existing import map.
+
+| Family | Modules |
+| --- | --- |
+| runtime | core, xr, usage-session |
+| interaction | controls, input, navigation |
+| geometry | spatial, tiles, curve-surface |
+| presentation | dom, hud, hud/system, ui, ui/editor |
+
 For stepwise navigation import `gridMotion` from `@rb/halo/src/navigation/grid-step.js`.
 Initialize with integer `x`, `z`, clockwise quarter turns in `facing` and a
 `duration` in seconds (zero for instant moves). Call `step(1,0,allow)` for
