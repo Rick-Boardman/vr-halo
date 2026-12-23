@@ -1,15 +1,5 @@
 # Halo quick start
 
-For custom game panels follow [Field station](../examples/hud-gallery/main.js).
-Create one ordinary Halo window and attach `createHudSurface` from
-`@rb/halo/presentation/surface` by key. Call `prepare()` before
-`renderHudFrame` and `afterHud()` immediately afterwards. The content
-texture inherits the window pose. Leave spatial placement to the HUD sphere.
-Use `hudKit(frame)` from `@rb/halo/presentation/kit` in the draw callback.
-Give each control a stable ID. Call `invalidate()` on external state changes
-or supply a revision counter. Call `dispose()` when removing the panel.
-The scene must provide all game actions without DOM overlays, CSS or SVG.
-
 Halo is plain JavaScript ES modules. Use Node.js 24 and npm 11 for the
 repository tooling. The included browser example uses local installed dependencies.
 

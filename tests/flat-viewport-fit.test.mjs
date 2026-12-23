@@ -104,36 +104,6 @@ test("editor boards reserve Shift selection and move in screen axes",()=>{
   controls.dispose();
 });
 
-test("off-center board orbit pins the pressed ground point through yaw and pitch",()=>{
-  const events={};
-  const original=window.addEventListener;
-  window.addEventListener=(name,fn)=>{events[name]=fn;};
-  const pose={};
-  const look={setYaw(y){pose.y=y;},setPitch(x){pose.x=x;},applyLook(){}};
-  const {controls,rig,camera,listeners}=view(800,600,{flatPlane:"xz",board:{orbitAtPointer:true},pitchRad:-Math.PI/2,look});
-  window.addEventListener=original;
-  try{
-    controls.setTarget(new THREE.Vector3(3,0,16));
-    const press={pointerId:1,button:0,pointerType:"mouse",clientX:540,clientY:375,preventDefault(){}};
-    const point=()=>{
-      camera.position.copy(rig.player.position);
-      camera.rotation.set(pose.x,pose.y,0,"YXZ");
-      camera.updateMatrixWorld();
-      const ray=new THREE.Raycaster();
-      ray.setFromCamera({x:.35,y:-.25},camera);
-      return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());
-    };
-    const start=point();
-    listeners.pointerdown(press);
-    for(const [clientX,clientY] of [[542,375],[665,375],[709,510],[410,440]]){
-      events.pointermove({...press,clientX,clientY});
-      assert.ok(start.distanceTo(point())<1e-7);
-    }
-    assert.ok(Math.abs(pose.y)>.5 && pose.x>-1.4);
-    events.pointerup(press);
-  }finally{controls.dispose();}
-});
-
 test("left orbit holds the same pivot and W follows a quarter turn", async () => {
   const { createKeyboardTravel } = await import("../src/input/travel.js");
   const events = {};

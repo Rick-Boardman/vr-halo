@@ -1,16 +1,4 @@
 # Halo
-For an XZ strategy board, `createFlatSceneViewportControls({ ...options, board: { orbitAtPointer: true } })` holds the ground under the initial mouse press at that screen position through yaw and pitch. `board: true` keeps center orbit.
-
-## Capability families
-
-Choose a family and a module, for example `@rb/halo/runtime/core`. Each package export resolves to the same implementation as its short path. Existing imports remain valid. For native browser modules map the chosen entry to its file in package.json or retain the existing import map.
-
-| Family | Modules |
-| --- | --- |
-| runtime | core, xr, usage-session |
-| interaction | controls, input, navigation |
-| geometry | spatial, tiles, curve-surface |
-| presentation | dom, hud, hud/system, ui, ui/editor |
 
 For stepwise navigation import `gridMotion` from `@rb/halo/src/navigation/grid-step.js`.
 Initialize with integer `x`, `z`, clockwise quarter turns in `facing` and a
@@ -60,14 +48,7 @@ Open http://127.0.0.1:8080/examples/chat-panel/. No account, API key, private
 repository, neighboring checkout, or cloud deployment is required. WebXR needs
 HTTPS outside localhost and a compatible browser/device.
 
-## Interactive sphere panels
-
-Open [Field station](examples/hud-gallery/) on the development server.
-The same Halo window handles cargo, research and power with touch, mouse,
-keyboard and headset controls. The sphere owns placement and ray hits.
-See the [quick start](docs/quick-start.md) for the frame lifecycle.
-
-## Legacy presentations awaiting migration
+## Canvas-free presentation
 
 [Day 2 · Blacksmith](https://www.netciv.com/blacksmith/) uses the released
 Arcade presentation grip and projects the same forge state into SVG, 3D and

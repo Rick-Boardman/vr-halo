@@ -36,7 +36,6 @@ const DEFAULT_FLAT_PLANE = "xz";
  * @param {number} [options.wheelZoomFactor=0.0012] Mouse-wheel zoom scalar.
  * @param {number} [options.dragZoomFactor=0.0036] Middle-button drag zoom scalar, expressed as an exponential per-pixel factor.
  * @param {(degrees:number)=>void} [options.onBoardTurn] Rotate an XY board from an empty-space left drag. Editors forward unclaimed keydowns to travelKey and call updateTravel(dt) each frame.
- * @param {boolean|{arrows?:boolean,orbitAtPointer?:boolean}} [options.board=false] XZ board. orbitAtPointer holds the pressed point on the target plane during mouse orbit.
  * @param {number} [options.orbitButton=-1] Enable drag orbit on an XZ board with 0 for the left button.
  * @param {number} [options.panButton=2] Mouse button index that activates drag-to-pan (0=left, 1=middle, 2=right).
  * @param {number} [options.zoomDragButton=1] Mouse button index that activates drag-to-zoom; set to a negative value to disable.
@@ -276,27 +275,6 @@ export function createFlatSceneViewportControls({
     applyCameraTransform();
   }
 
-  // Keep the initial client ray fixed while orbiting. Subtracting the two
-  // plane offsets avoids recentering the view on pointer-down.
-  function orbitBoard(point, yaw, pitch) {
-    const rect = dom.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const span = 2 * Math.tan(camera.fov * Math.PI / 360);
-    const x = ((point.x - rect.left) / rect.width - .5) * span * camera.aspect;
-    const down = ((point.y - rect.top) / rect.height - .5) * span;
-    const offset = (angle, elevation, out) => {
-      const depth = -Math.sin(elevation);
-      const denominator = depth + down * Math.cos(elevation);
-      if (denominator <= .1) return false; // ray too close to the horizon
-      const right = x * depth, c = Math.cos(angle), s = Math.sin(angle);
-      out.set(right*c + down*s, 0, down*c - right*s).multiplyScalar(currentDistance / denominator);
-      return true;
-    };
-    if (!offset(currentYaw, currentPitch, rightScratch) || !offset(yaw, pitch, forwardScratch)) return;
-    target.add(rightScratch).sub(forwardScratch);
-    setViewAngles(yaw, pitch);
-  }
-
   function anchorZoomToClientPoint(previousDistance, nextDistance, clientX, clientY) {
     if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return;
 
@@ -393,7 +371,6 @@ export function createFlatSceneViewportControls({
     activePointerId = event.pointerId;
     activePointerMode = orbit ? "orbit" : event.button === zoomDragButton ? "zoom" : "pan";
     lastPointerPoint = { x: event.clientX, y: event.clientY };
-    if (orbit && board?.orbitAtPointer) lastPointerPoint.anchor = { ...lastPointerPoint };
     try {
       dom.setPointerCapture(event.pointerId);
     } catch {
@@ -454,12 +431,8 @@ export function createFlatSceneViewportControls({
     const dy = event.clientY - lastPointerPoint.y;
     if (activePointerMode === "orbit") {
       if (!lastPointerPoint.started && Math.hypot(dx, dy) < 5) return;
-      const { anchor } = lastPointerPoint;
-      lastPointerPoint = { x: event.clientX, y: event.clientY, started: true, anchor };
-      const yaw = currentYaw - dx * .006;
-      const pitch = Math.min(-.42, Math.max(anchor ? -Math.PI / 2 : -1.55, currentPitch + dy * .005));
-      if (anchor) orbitBoard(anchor, yaw, pitch);
-      else setViewAngles(yaw, pitch);
+      lastPointerPoint = { x: event.clientX, y: event.clientY, started: true };
+      setViewAngles(currentYaw - dx * .006, Math.min(-.42, Math.max(-1.55, currentPitch + dy * .005)));
       notifyInteraction();
       event.preventDefault();
       return;
