@@ -1,4 +1,5 @@
 # Halo
+For an XZ strategy board, `createFlatSceneViewportControls({ ...options, board: { orbitAtPointer: true } })` holds the ground under the initial mouse press at that screen position through yaw and pitch. `board: true` keeps center orbit.
 
 ## Capability families
 
