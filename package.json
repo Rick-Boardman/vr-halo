@@ -1,6 +1,6 @@
 {
   "name": "@rb/halo",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Browser-native Three.js and WebXR runtime with scene, navigation, input, and WebGL HUD primitives.",
   "private": true,
   "type": "module",
@@ -18,6 +18,8 @@
     "./geometry/curve-surface": "./src/curve-surface.js",
     "./presentation/dom": "./src/dom.js",
     "./presentation/hud": "./src/hud.js",
+    "./presentation/surface": "./src/hud-surface.js",
+    "./presentation/kit": "./src/hud-kit.js",
     "./presentation/hud/system": "./src/hud-system.js",
     "./presentation/ui": "./src/ui/index.js",
     "./presentation/ui/editor": "./src/ui/editor/index.js",
@@ -77,7 +79,7 @@
     "build": "npm run check && npm run check:exports && npm test",
     "pack:deliverable": "node scripts/pack-deliverable.mjs",
     "start": "node scripts/serve.mjs",
-    "test:browser": "node scripts/look-at-chat-panel.mjs && node scripts/look-at-settings-window.mjs && node scripts/look-at-path-camera.mjs && node scripts/look-at-emulated-headset.mjs && node scripts/look-at-navigation.mjs && node scripts/look-at-standalone-hud.mjs",
+    "test:browser": "node scripts/look-at-chat-panel.mjs && node scripts/look-at-settings-window.mjs && node scripts/look-at-path-camera.mjs && node scripts/look-at-emulated-headset.mjs && node scripts/look-at-navigation.mjs && node scripts/look-at-standalone-hud.mjs && node scripts/look-at-hud-gallery.mjs",
     "gate": "node scripts/consumer-gate.mjs",
     "audit:release": "node scripts/audit-release.mjs"
   },

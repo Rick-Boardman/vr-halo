@@ -59,7 +59,14 @@ Open http://127.0.0.1:8080/examples/chat-panel/. No account, API key, private
 repository, neighboring checkout, or cloud deployment is required. WebXR needs
 HTTPS outside localhost and a compatible browser/device.
 
-## Canvas-free presentation
+## Interactive sphere panels
+
+Open [Field station](examples/hud-gallery/) on the development server.
+The same Halo window handles cargo, research and power with touch, mouse,
+keyboard and headset controls. The sphere owns placement and ray hits.
+See the [quick start](docs/quick-start.md) for the frame lifecycle.
+
+## Legacy presentations awaiting migration
 
 [Day 2 · Blacksmith](https://www.netciv.com/blacksmith/) uses the released
 Arcade presentation grip and projects the same forge state into SVG, 3D and
