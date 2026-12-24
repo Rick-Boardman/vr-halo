@@ -1,3 +1,7 @@
+Workspace rules come first. In a managed workspace, read the enclosing
+workspace root's `AGENTS.md` before these repository instructions.
+For a standalone checkout, start here.
+
 # Halo contributor and agent instructions
 
 Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), and
