@@ -3,7 +3,7 @@
   "units":{"distance":"m","speed":"m/s","deceleration":"m/s²","lag":"ms"},
   "platform":60,"tolerance":0.5,"hz":50,
   "challenge":{
-    "day":1,"name":"Call the stop","url":"./?day=1",
+    "name":"Call the stop","url":"./?day=1",
     "task":"Pick the nearest overshoot in metres for the delayed driver before each run.",
     "rounds":[
       {"speed":8,"lag":500,"brake":2,"choices":[2,4,8]},

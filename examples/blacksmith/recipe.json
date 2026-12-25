@@ -1,5 +1,4 @@
 {
-  "day": 2,
   "title": "Blacksmith",
   "goal": "Forge a leaf spring. Hit each of five zones once to match the dashed profile.",
   "thicknessMm": 16,
@@ -13,6 +12,6 @@
   "model": "A gravity swing converts potential energy into a simplified local reduction in thickness. Each blow cools the stock. Width spreads to conserve cross-sectional area. Educational approximation only.",
   "score": "Each zone earns 20 points less 5 per millimetre of absolute error, minimum zero. Round each zone before adding.",
   "experiment": "Try the same swing on the first and last zones. Which compresses more?",
-  "play": "https://www.netciv.com/blacksmith/",
+  "play": "https://www.gamesinbloom.com/blacksmith/",
   "entry": "./model.mjs"
 }
