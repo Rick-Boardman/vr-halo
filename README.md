@@ -81,6 +81,14 @@ Import `daylight(hour, offset)`, `phaseLight(time, count, fade)` and `fitPanel(x
 
 ## What it provides
 
+Import `skinnedContacts` from `@rb/halo/skinned-contacts`. Call
+`skinnedContacts(root,{height,floor})` on a neutral rig using root-local
+dimensions. Optional `cell` and `band` control horizontal sampling and
+the height above the floor to include. After posing, `measure()` returns
+the lowest sampled Y and updates each entry in `groups` with a mutable
+root-local `point` for its mesh and joint. The caller owns shadows,
+placement and disposal. Recreate the sampler if geometry changes.
+
 Use `profileGeometry([[0,.4],[.5,1],[1,.25]])` from `@rb/halo/profiles`
 for a capped, UV-mapped surface centered at the origin. Sections are
 `[height,width,depth=width,xOffset=0,zOffset=0]`, increasing from 0 to 1.
