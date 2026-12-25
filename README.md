@@ -50,7 +50,7 @@ HTTPS outside localhost and a compatible browser/device.
 
 ## Canvas-free presentation
 
-[Day 2 · Blacksmith](https://www.netciv.com/blacksmith/) uses the released
+[Blacksmith](https://www.gamesinbloom.com/blacksmith/) uses the released
 Arcade presentation grip and projects the same forge state into SVG, 3D and
 WebXR. The example owns the five-zone score, cooling model and sound. Read
 `examples/blacksmith/recipe.json` and run `npm ci --prefix examples/blacksmith --ignore-scripts`
@@ -58,7 +58,7 @@ before `node scripts/look-at-blacksmith.mjs`. The test covers touch, keyboard,
 the steady mode, a perfect profile and headset trigger controls.
 Use `node scripts/stage-blacksmith.mjs` to build the standalone web tree.
 
-[Day 1 · Call the stop](https://www.netciv.com/trolley-lab/?day=1) uses the
+[Trolley Lab](https://www.gamesinbloom.com/trolley-lab/) uses the
 same simulated camera delay and braking model in SVG, 3D and WebXR. The
 machine-readable rounds and units are in `examples/trolley/recipe.json`.
 Use `compare(recipe,round).delayed.error` to check a prediction. A challenge
@@ -319,4 +319,3 @@ and returns help rows. profileBindings validates overrides per profile before
 listeners attach. Store overrides in the host. Gamepad and XR defaults remain.
 In /src/environment.js, applyLook("noon" | "dusk" | "night", { sky, ambient, sun })
 updates an existing background Color, ambient light and directional light.
-`Blacksmith` and `Trolley Lab` send anonymous cumulative open/start/active-time records only from their exact top-level NetCiv HTTPS routes. A real strike starts Blacksmith; running a trial starts Trolley Lab. Background time and idle forge time do not count. Other hosts, embedded pages and local copies send nothing.

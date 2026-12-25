@@ -10,10 +10,9 @@ const dest=mkdtempSync(join(scratch,"blacksmith-"));
 for(const file of ["index.html","style.css","recipe.json","model.mjs","app.mjs","world.mjs"]){
   let text=readFileSync(join(lab,file),"utf8");
   if(file.endsWith(".mjs"))text=text.replaceAll('from "../../','from "./');
-  writeFileSync(join(dest,file),text.replace('from "../netciv-usage.mjs"','from "./netciv-usage.mjs"'));
+  writeFileSync(join(dest,file),text);
 }
-writeFileSync(join(dest,"netciv-usage.mjs"),readFileSync(join(root,"examples/netciv-usage.mjs"),"utf8").replace("../src/usage-session.js","./src/usage-session.js"));
-for(const file of ["src/usage-session.js","src/dom.js","node_modules/three/build/three.module.js","node_modules/three/build/three.core.js"]){
+for(const file of ["src/dom.js","node_modules/three/build/three.module.js","node_modules/three/build/three.core.js"]){
   cpSync(join(root,file),join(dest,file));
 }
 for(const file of ["LICENSE","NOTICE","node_modules/three/LICENSE"]){
