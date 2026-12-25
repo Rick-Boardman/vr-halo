@@ -81,6 +81,14 @@ Import `daylight(hour, offset)`, `phaseLight(time, count, fade)` and `fitPanel(x
 
 ## What it provides
 
+Use `profileGeometry([[0,.4],[.5,1],[1,.25]])` from `@rb/halo/profiles`
+for a capped, UV-mapped surface centered at the origin. Sections are
+`[height,width,depth=width,xOffset=0,zOffset=0]`, increasing from 0 to 1.
+Keep the ellipse inside the unit box. Scale the mesh to world dimensions.
+For repeated parts use `geometryPool(primitives)`, call `resolve(shape)`
+for each visible part, then `finish()` once per frame and `dispose()` on exit.
+The caller owns named primitives. The pool owns the generated profiles.
+
 `@rb/halo/src/view-layout.js` provides opt-in `lookAtPoint(from, target)` rig angles, `frameDistance(radius, verticalDegrees, aspect, padding)` in world units, `panelBudget(width, height, immersive)` in CSS pixels, `detailBand(distance, ascendingThresholds)` and `placeTabletop(rig, x, z, scale, eye, surface, reach)` with physical eye height, surface height and reach in metres. Existing controls remain unchanged.
 
 - Scene/HUD bootstrap and canonical render ordering.
