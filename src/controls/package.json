@@ -1,6 +1,6 @@
 {
   "name": "@rb/halo-controls",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Renderer-independent navigation profiles, motion and input controls for Halo.",
   "type": "module",
   "license": "Apache-2.0",

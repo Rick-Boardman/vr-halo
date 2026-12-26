@@ -45,6 +45,9 @@ export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,s
   on(host,"keydown",e=>{
     if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||!enabled()||
       e.target?.closest?.("input,textarea,select,[contenteditable=true]"))return;
+    if(p.driver && (e.code==="Equal"||e.code==="Minus")){
+      held.add(e.code);e.preventDefault();return;
+    }
     const k=resolve(e.code);
     if (!k) return;
     if(k==="Escape"){clear();cancel?.();return;}
@@ -55,7 +58,7 @@ export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,s
         !(p.drag&&/^Key[QERF]$/.test(k))&&!(p.roll&&/^Key[ZC]$/.test(k)))return;
     held.add(k);e.preventDefault();
   });
-  on(host,"keyup",e=>held.delete(resolve(e.code)));
+  on(host,"keyup",e=>held.delete(resolve(e.code)??e.code));
   const axis=(a,b)=>Number(held.has("Key"+a))-Number(held.has("Key"+b));
   function read(dt) {
     if(!enabled()){clear();return null;}
@@ -77,7 +80,8 @@ export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,s
       headYaw:-dx*.005,headPitch:-dy*.005,
       roll:(axis("C","Z")+stick.roll)*dt*1.6,
       fast:held.has("ShiftLeft")||held.has("ShiftRight")||stick.fast,
-      auto,px,py,wheel,connected:!!pad};
+      auto,px,py,wheel:wheel+dt*(Number(held.has("Equal"))-Number(held.has("Minus"))),
+      dragging:drag.active(),connected:!!pad};
     dx=dy=px=py=wheel=0;
     return result;
   }

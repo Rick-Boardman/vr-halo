@@ -33,8 +33,17 @@ or shows the camera display. Switch environments to compare the same gesture.
 - **X** toggles continuous forward travel in Grounded and the three flying
   views. You can still steer. Press X again, S or Escape to stop. Leaving the
   window cancels travel. In Vehicle, X holds forward throttle while you steer.
-  X again releases it to coast. S cancels and reverses. A vehicle with
+  X again releases it to coast. S cancels and brakes. A vehicle with
   separate brakes can cancel with its brake control. X is off in Follow.
+  For a driver, choose movement and camera separately. On rails W and S
+  control power and braking. Release and press again at rest for reverse.
+  Free driving adds A/D steering. Gravity riders tuck and brake without
+  reversing. Use wheel or +/- for distance on external views.
+  In Follow, turning, panning and zooming keep the subject attached until
+  an explicit view change. Chase alone waits 750 ms after a glance then
+  returns smoothly over 1–1.5 seconds. Cab looks from the vehicle, orbit
+  inspects around it, and free navigation detaches. Physical head tracking
+  always owns the headset view.
 - **Q/E** turn horizontally (yaw). **R/F** look up or down (pitch).
   Both pairs control orbit in board and follow views. In Document, look
   left/right with Q/E and up/down with R/F or left drag on empty space.
