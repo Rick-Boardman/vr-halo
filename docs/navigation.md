@@ -78,6 +78,9 @@ from the profile input module with the same profile and callbacks named
 `primary`, `release`, `aim`, `rotate` and `secondary`. Forward mouse events to
 `down`, `move`, `up` and `cancel`. Cancel on capture loss and pause.
 The playground's Grounded example uses left drag for exploration.
+The standalone HUD includes the profile definitions for its controls help.
+When those definitions change, check both the HUD and Controls archives
+and version each changed package before tagging the host.
 When implementing a right-click action as well, distinguish a tap from a
 drag and test turning while firing. Releasing a drag must never trigger the tap.
 
