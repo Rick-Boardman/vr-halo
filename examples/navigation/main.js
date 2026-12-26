@@ -138,6 +138,7 @@ function update(dt,c){
     if(id==="ground")v.applyAxisAngle(new T.Vector3(0,1,0),look.getYaw());
     else v.applyQuaternion(q);
     pos.addScaledVector(v,speed*dt).add(pan);
+    if(p.dolly && c.wheel)pos.add(new T.Vector3(0,0,-c.wheel*8).applyQuaternion(q));
     if(world.panel){
       const angle=T.MathUtils.degToRad(Number(el("angle").value));
       world.panel.position.set(Math.sin(angle),0,-Math.cos(angle)).multiplyScalar(Number(depth.value)).applyQuaternion(q).add(pos);

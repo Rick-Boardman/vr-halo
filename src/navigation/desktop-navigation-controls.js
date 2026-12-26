@@ -627,7 +627,10 @@ class DesktopNavigationControls {
       if (this._pointers.size === 2) {
         const pts = [...this._pointers.values()]
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
-        if (this._pinchStartDist > 0) {
+        if (this._policy?.dolly && dist > 0 && this._pinchStartDist > 0) {
+          this._dolly(Math.log(dist / this._pinchStartDist))
+          this._pinchStartDist = dist
+        } else if (!this._policy?.dolly && this._pinchStartDist > 0) {
           const scale = dist / this._pinchStartDist
           // Pinch out (spread) = zoom in = lower Y; pinch in (close) = zoom out = raise Y.
           const nextY = this._pinchStartY / scale
@@ -662,7 +665,8 @@ class DesktopNavigationControls {
     if (!this._dragMoved) return
 
     if (this._panning) {
-      const scale = Math.max(1, Math.abs(this.player.position.y)) * 2 / Math.max(1, this.renderer.domElement.clientHeight)
+      const extent = this._policy?.dolly ? this._baseSpeed : Math.max(1, Math.abs(this.player.position.y))
+      const scale = extent * 2 / Math.max(1, this.renderer.domElement.clientHeight)
       if (this._flight) {
         this._computeWalkBasis()
         this.player.position.addScaledVector(this._walkRight, -dx * scale)
@@ -730,11 +734,24 @@ class DesktopNavigationControls {
     }
   }
 
+  // A centered spatial scene can cross y=0. Height is neither distance nor a zoom bound.
+  _dolly(amount) {
+    this._computeWalkBasis()
+    this.player.position.addScaledVector(this._walkForward, amount * this._baseSpeed)
+  }
+
   _onWheel(event) {
     if (!this._zoomEnabled) return
     if (this.renderer.xr.isPresenting) return
     if (event.ctrlKey) return
+    if (!this._isEnabled() || this._isTyping() || !event.deltaY) return
     if (this._isClientPointOverUi(event.clientX, event.clientY)) return
+    if (this._policy?.dolly) {
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.renderer.domElement.clientHeight : 1)
+      this._dolly(-Math.max(-1, Math.min(1, pixels / 100)) * this._zoomSpeed)
+      event.preventDefault()
+      return
+    }
 
     // Move along the camera's forward vector (same direction as W/S).
     const delta = event.deltaY > 0 ? -1 : 1
