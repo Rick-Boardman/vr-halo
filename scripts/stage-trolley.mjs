@@ -19,7 +19,8 @@ for(const file of ["LICENSE","NOTICE","node_modules/three/LICENSE"]){
   cpSync(join(root,file),join(dest,file+".txt"));
 }
 const sim="node_modules/@rb/arcade-simulation";
-for(const file of ["index.js","simulation.js","replay.js","behavior.js","progress.js","cycle.js"]){
+for(const file of ["index.js","simulation.js","replay.js","behavior.js","progress.js","cycle.js","package.json"]){
   cpSync(join(lab,sim,file),join(dest,sim,file));
 }
+cpSync(join(lab,sim,"LICENSE"),join(dest,sim,"LICENSE.txt"));
 console.log(dest);
