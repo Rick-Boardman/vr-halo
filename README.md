@@ -88,6 +88,8 @@ summary, and let the host schedule renders and remove its template on disposal.
 See [Trolley Lab](examples/trolley/index.html) and its [recipe](examples/trolley/recipe.json).
 Run `npm ci --prefix examples/trolley --ignore-scripts` before serving the example
 with `npm start`. The pinned Arcade Simulation archive is an example dependency only.
+The staged lab includes the archive's manifest and license alongside the simulation
+modules so both hosted copies can be checked against the example lockfile.
 Visit `/examples/trolley/` and run `node --test examples/trolley/model.test.mjs`.
 The lab uses a fixed-step toy model. Never use it for vehicle control.
 
