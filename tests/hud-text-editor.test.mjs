@@ -284,6 +284,43 @@ test("a delayed cut does not erase replacement text at the same offsets", async 
   assert.equal(editor.getText(), "fresh");
 });
 
+for (const [action, intervene] of [
+  ["identical document replacement", editor => { editor.setText("draft"); key("a", { ctrlKey: true }); }],
+  ["blur and refocus", editor => { editor.blur(); editor.focus(); }],
+  ["selection change and restoration", () => { key("Home"); key("a", { ctrlKey: true }); }],
+]) {
+  test(`a delayed cut cannot delete a later identical selection after ${action}`, async t => {
+    const copy = Promise.withResolvers();
+    const editor = cutFixture(t, () => copy.promise);
+    key("a", { ctrlKey: true });
+    key("x", { ctrlKey: true });
+    intervene(editor);
+    copy.resolve();
+    await new Promise(setImmediate);
+    assert.equal(editor.getText(), "draft");
+    key("!");
+    assert.equal(editor.getText(), "!", "the later selection is intact");
+  });
+}
+
+test("overlapping cuts cannot remove a later identical draft", async t => {
+  const first = Promise.withResolvers();
+  const second = Promise.withResolvers();
+  let writes = 0;
+  const editor = cutFixture(t, () => (++writes === 1 ? first : second).promise);
+  key("a", { ctrlKey: true });
+  key("x", { ctrlKey: true });
+  key("x", { ctrlKey: true });
+  second.resolve();
+  await new Promise(setImmediate);
+  assert.equal(editor.getText(), "");
+  editor.setText("draft");
+  key("a", { ctrlKey: true });
+  first.resolve();
+  await new Promise(setImmediate);
+  assert.equal(editor.getText(), "draft");
+});
+
 for (const endFocus of ["blur", "dispose"]) {
   test(`a delayed cut does not mutate the editor after ${endFocus}`, async t => {
     const copy = Promise.withResolvers();
