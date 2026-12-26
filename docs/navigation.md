@@ -12,9 +12,9 @@ or shows the camera display. Switch environments to compare the same gesture.
 | Document | Zoom and pan sideways | Look on empty space | Pan | Zoom | Off |
 | Strategy board | Zoom and pan sideways | Orbit the target | Pan | Zoom | Off |
 | Grounded | Walk and sidestep | Look | Off | Off | Off |
-| Upright spatial | Travel along the view and strafe | Look | Strafe | Off | Off |
-| Unrestricted spatial | Travel along the view and strafe | Look through vertical | Strafe | Off | Roll |
-| True flight | Travel and strafe along local axes | Turn around local axes | Strafe | Off | Roll |
+| Upright spatial | Travel along the view and strafe | Look | Pan | Move along view | Off |
+| Unrestricted spatial | Travel along the view and strafe | Look through vertical | Pan | Opt in | Roll |
+| True flight | Travel and strafe along local axes | Turn around local axes | Pan | Opt in | Roll |
 | Vehicle | Drive and steer | Look independently | Off | Off | Off |
 | Follow | Change distance and pan sideways | Orbit the subject | Offset the target | Distance | Off |
 
@@ -129,6 +129,11 @@ movement onto the ground and uses snap turn. Application actions and comfort
 options can vary. The playground is a desktop and gamepad simulator.
 
 ## Integration
+
+Right drag translates along camera right and up without turning. Upright
+wheel and pinch travel along the viewing direction, including at or below
+world height zero. In scene navigationOptions, use `zoomEnabled` and
+`rightDragPan` to override these gestures and their help entries.
 
 Choose one owner for input on each surface. Pass `profile: "upright"`,
 `"spatial"` or `"flight"` to `createSceneHudBootstrap` (also accepted
