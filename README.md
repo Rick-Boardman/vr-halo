@@ -272,7 +272,7 @@ and Shift accelerates. Keep HUD gestures separate from scene drags.
 
 ### Desktop look and travel
 
-The [navigation guide](docs/navigation.md) covers the eight profiles, keyboard,
+The [navigation guide](docs/navigation.md) covers the nine profiles, keyboard,
 gamepad, XR, instrument display and shell simulator. Use the upright profile
 for look-directed travel without accumulating bank. Choose spatial to cross
 vertical or flight for local-axis turns. Mounted cameras can look independently.

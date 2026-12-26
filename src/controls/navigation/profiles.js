@@ -4,6 +4,7 @@ const presets = {
   document: ["Document", "pan", "look", "scale"],
   board: ["Strategy board", "pan", "orbit", "scale"],
   ground: ["Grounded", "walk", "look", "compass"],
+  action: ["First-person action", "walk", "look", "compass"],
   upright: ["Upright spatial", "fly", "look", "compass"],
   spatial: ["Unrestricted spatial", "fly", "look", "axes"],
   flight: ["True flight", "fly", "turn", "axes"],
@@ -17,10 +18,10 @@ export function navigationProfile(id, {rightDragPan, zoomEnabled} = {}) {
   const [title, travel, drag, indicator] = presets[id];
   const volume = travel === "fly", roll = id === "flight" || id === "spatial";
   return Object.freeze({id,title,travel,drag,indicator,roll,volume,
-    pan: rightDragPan ?? (volume || travel === "pan" || id === "follow"),
+    pan: id!=="action" && (rightDragPan ?? (volume || travel === "pan" || id === "follow")),
     dolly: volume && (zoomEnabled ?? id === "upright"),
     zoom: travel === "pan" || id === "follow",
-    autoWalk: id === "vehicle" || volume || id === "ground" || travel === "pan",
+    autoWalk: id === "vehicle" || volume || travel === "walk" || travel === "pan",
     acceleration: id === "flight" || id === "vehicle",
     pitchMode: id === "flight" ? "flight" : id === "spatial" ? "wrap" : "clamp"});
 }
@@ -32,8 +33,10 @@ export function navigationHelp(p) {
     ["T/G", p.id==="board" ? "Strafe camera up / down" : p.travel==="pan" ? "Pan up / down" : p.volume && "Rise / descend"], ["Q/E", p.drag && "Turn"],
     ["R/F", p.drag && "Pitch"], ["Z/C", p.roll && "Roll"],
     ["Shift", p.acceleration ? "Accelerate faster" : "Move faster"],
-    ["X", p.travel==="pan" ? "Toggle auto-zoom" : p.id==="vehicle" ? "Toggle auto-drive" : p.autoWalk && "Toggle auto-walk"], ["Left drag", p.drag],
-    ["Right drag", p.pan && "Pan"],
+    ["X", p.travel==="pan" ? "Toggle auto-zoom" : p.id==="vehicle" ? "Toggle auto-drive" : p.autoWalk && "Toggle auto-walk"],
+    ["Left drag", p.id!=="action" && p.drag],
+    ["Left button", p.id==="action" && "Fire / interact"],
+    ["Right drag", p.id==="action" ? "Look" : p.pan && "Pan"],
     ["Wheel", (p.zoom || p.dolly) && "Zoom"], ["Home","Reset view"]
   ].filter(([,action])=>action);
 }

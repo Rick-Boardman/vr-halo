@@ -18,6 +18,19 @@ try {
     await page.selectOption("#mode",mode);
     await page.waitForTimeout(240);
     const initial=await pose();
+    if(mode==="action"){
+      await page.mouse.move(690,280);await page.mouse.down();
+      await page.mouse.move(760,290);await page.waitForTimeout(180);
+      assert.equal((await pose()).heading,initial.heading);
+      await page.mouse.down({button:"right"});await page.mouse.move(840,290,{steps:3});
+      await page.mouse.up({button:"right"});await page.waitForTimeout(200);
+      const turned=await pose();
+      assert.notEqual(turned.heading,initial.heading);
+      assert.deepEqual(turned.position,initial.position);
+      await page.mouse.up();
+      await page.mouse.click(840,290,{button:"right"});
+      assert.equal(await page.locator("#status").textContent(),"Blue paint");
+    }
     await page.mouse.move(690,280);await page.mouse.down();await page.mouse.move(810,210,{steps:3});await page.mouse.up();
     await page.keyboard.down("z");await page.keyboard.down("w");await page.waitForTimeout(380);
     await page.keyboard.up("z");await page.keyboard.up("w");await page.waitForTimeout(150);

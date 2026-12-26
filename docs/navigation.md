@@ -12,6 +12,7 @@ or shows the camera display. Switch environments to compare the same gesture.
 | Document | Zoom and pan sideways | Look on empty space | Pan | Zoom | Off |
 | Strategy board | Zoom and pan sideways | Orbit the target | Pan | Zoom | Off |
 | Grounded | Walk and sidestep | Look | Off | Off | Off |
+| First-person action | Walk and sidestep | Fire or interact | Look | Game action | Off |
 | Upright spatial | Travel along the view and strafe | Look | Pan | Move along view | Off |
 | Unrestricted spatial | Travel along the view and strafe | Look through vertical | Pan | Opt in | Roll |
 | True flight | Travel and strafe along local axes | Turn around local axes | Pan | Opt in | Roll |
@@ -69,8 +70,14 @@ Use right drag to look or turn. Keep the player's position fixed during the
 drag. WASD can still move a walking player independently. In a fixed shooting
 gallery, keep the player at the station and allow aiming.
 
-This is a binding pattern for games using grounded movement or stationary
-aiming. The playground's Grounded example uses left drag for exploration.
+Choose First-person action in the playground. Use `navigationProfile("action")`
+with `bindProfileInput` for a full input loop. Read `firing` for held primary
+input and supply `select`, `release`, `aim` and `secondary` callbacks as needed.
+Games with existing movement and touch handlers can call `createActionPointer`
+from the profile input module with the same profile and callbacks named
+`primary`, `release`, `aim`, `rotate` and `secondary`. Forward mouse events to
+`down`, `move`, `up` and `cancel`. Cancel on capture loss and pause.
+The playground's Grounded example uses left drag for exploration.
 When implementing a right-click action as well, distinguish a tap from a
 drag and test turning while firing. Releasing a drag must never trigger the tap.
 

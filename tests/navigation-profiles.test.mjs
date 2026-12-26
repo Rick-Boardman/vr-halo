@@ -4,10 +4,27 @@ import * as T from "three";
 import {createSceneRig} from "../src/rig.js";
 import {navigationProfile, navigationModes, navigationHelp, controllerAxes, approachSpeed, flightSpeed} from "../src/navigation/profiles.js";
 import {createGroundNavigation,nextAutoDrive} from "../src/navigation/surface-navigation.js";
-import {bindProfileInput} from "../src/navigation/profile-input.js";
+import {bindProfileInput,createActionPointer} from "../src/navigation/profile-input.js";
+
+test("action separates held fire, turn, secondary tap and cancelled drags",()=>{
+  const profile=navigationProfile("action",{rightDragPan:true});
+  assert.equal(profile.pan,false);
+  const log=[];
+  const mouse=createActionPointer({profile,primary:()=>log.push("fire"),release:()=>log.push("stop"),
+    secondary:()=>log.push("tap"),rotate:(x,y)=>log.push([x,y])});
+  const e=(button,buttons,clientX=0,timeStamp=0)=>({button,buttons,clientX,clientY:2,
+    pointerId:1,currentTarget:{},preventDefault(){},timeStamp});
+  mouse.down(e(0,1));mouse.move(e(2,3));mouse.move(e(-1,3,6));mouse.move(e(-1,3,7));
+  mouse.move(e(2,1,7));assert.ok(mouse.firing());
+  mouse.up(e(0,0));mouse.down(e(2,2));mouse.up(e(2,0,6,449));
+  mouse.down(e(2,2));mouse.up(e(2,0,0,450));
+  mouse.down(e(2,2));mouse.cancel();mouse.up(e(2,0));
+  mouse.down(e(0,1));mouse.cancel();mouse.cancel();
+  assert.deepEqual(log,["fire",[7,0],"stop","tap","fire","stop"]);
+});
 
 test("help and controller capabilities agree across environments",()=>{
-  assert.equal(navigationModes.length,8);
+  assert.equal(navigationModes.length,9);
   for(const id of navigationModes){
     const p=navigationProfile(id),keys=navigationHelp(p).map(([key])=>key);
     const axes=controllerAxes(p,{x:.4,y:-1},{x:.7,y:.9},{bank:.8});

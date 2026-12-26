@@ -6,10 +6,14 @@ Vehicle travel and framing are independent. Use `vehicleProfile` with
 on subject changes, and call `track(eye, target, subject, headingRadians)`
 each frame. Only Chase uses `createChaseReturn()` to settle after release.
 
-Renderer-independent ES modules for document, board, ground, upright, spatial,
+Renderer-independent ES modules for document, board, ground, first-person action, upright, spatial,
 flight, vehicle and follow navigation. No runtime dependencies. A host owns
 the camera, display, simulation clock and scene. Pass DOM elements and input
 sources when binding controls. Importing the package installs no listeners.
+
+Use `navigationProfile("action")` for grounded movement with left-button
+actions and right-drag look. `createActionPointer` accepts that profile
+for a mouse-only integration alongside a game's touch, keyboard and XR handlers.
 
 From a Halo checkout, run `npm pack ./src/controls` and install the resulting
 tarball in your project. The package is distributed from Halo, with no npm
