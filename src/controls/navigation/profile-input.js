@@ -39,7 +39,7 @@ export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,s
   const drag=bindSurfaceDrag({element,enabled,tap:select,
     rotate(x,y){if(p.drag){dx+=x;dy+=y;}},
     pan:p.pan ? (x,y)=>{px+=x;py+=y;} : undefined,
-    zoom:p.zoom ? factor=>{auto=false;wheel+=Math.log(factor);} : undefined});
+    zoom:p.zoom || p.dolly ? factor=>{auto=false;wheel+=Math.log(factor);} : undefined});
   on(host,"blur",clear);
   on(host,"focusin",clear);
   on(host,"keydown",e=>{

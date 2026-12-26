@@ -1,5 +1,15 @@
 # Halo
 
+Choose a profile for each scene. For a readable 3D graph or a stationary HUD
+example use `createSceneHudBootstrap({ THREE, canvas, profile: "upright" })`.
+Left drag looks with pitch limits, right drag pans across the view, and
+wheel or pinch moves along the view direction. Home restores the starting
+pose or calls `navigationOptions.reset`. Set `rightDragPan: false` or
+`zoomEnabled: false` in navigationOptions when a tool owns that gesture.
+Help follows these options. Spatial and flight profiles retain free rotation
+and can opt into wheel travel. Use surface adapters for documents, boards,
+vehicles and walking. Unprofiled legacy rigs keep their bindings.
+
 For stepwise navigation import `gridMotion` from `@rb/halo/src/navigation/grid-step.js`.
 Initialize with integer `x`, `z`, clockwise quarter turns in `facing` and a
 `duration` in seconds (zero for instant moves). Call `step(1,0,allow)` for

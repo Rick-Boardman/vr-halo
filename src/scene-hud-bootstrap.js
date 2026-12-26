@@ -142,7 +142,7 @@ export function createSceneHudBootstrap({
   });
 
   profile ??= navigationOptions?.profile;
-  const policy = profile && navigationProfile(profile);
+  const policy = profile && navigationProfile(profile, navigationOptions);
   if (policy && !policy.volume) throw new RangeError("Use the surface or target adapter for " + profile);
   const rig = createSceneRig({
     THREE,
@@ -292,10 +292,10 @@ export function createSceneHudBootstrap({
     debugFacingCrosshair,
     remoteLogger,
     ...(navigationOptions || {}),
-    ...(policy && {policy:{...policy,reset,boostLimit:navigationOptions?.boostLimit}, spatialFlight:true, rightDragPan:policy.pan, mouseLookButton:0}),
+    ...(policy && {policy:{...policy,reset,boostLimit:navigationOptions?.boostLimit}, spatialFlight:true, rightDragPan:policy.pan, zoomEnabled:policy.dolly, mouseLookButton:0}),
   });
 
-  if(policy) hudSystem.setNavigationHelpProfile(profile);
+  if(policy) hudSystem.setNavigationHelpProfile(policy);
   quality?.attach(hudSystem);
 
   return {

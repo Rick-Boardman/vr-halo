@@ -12,12 +12,13 @@ const presets = {
 };
 export const navigationModes = Object.freeze(Object.keys(presets));
 
-export function navigationProfile(id) {
+export function navigationProfile(id, {rightDragPan, zoomEnabled} = {}) {
   if (!navigationModes.includes(id)) throw new RangeError("Unknown navigation profile: " + id);
   const [title, travel, drag, indicator] = presets[id];
   const volume = travel === "fly", roll = id === "flight" || id === "spatial";
   return Object.freeze({id,title,travel,drag,indicator,roll,volume,
-    pan: volume || travel === "pan" || id === "follow",
+    pan: rightDragPan ?? (volume || travel === "pan" || id === "follow"),
+    dolly: volume && (zoomEnabled ?? id === "upright"),
     zoom: travel === "pan" || id === "follow",
     autoWalk: id === "vehicle" || volume || id === "ground" || travel === "pan",
     acceleration: id === "flight" || id === "vehicle",
@@ -32,8 +33,8 @@ export function navigationHelp(p) {
     ["R/F", p.drag && "Pitch"], ["Z/C", p.roll && "Roll"],
     ["Shift", p.acceleration ? "Accelerate faster" : "Move faster"],
     ["X", p.travel==="pan" ? "Toggle auto-zoom" : p.id==="vehicle" ? "Toggle auto-drive" : p.autoWalk && "Toggle auto-walk"], ["Left drag", p.drag],
-    ["Right drag", p.pan && (p.volume ? "Strafe" : "Pan")],
-    ["Wheel", p.zoom && "Zoom"], ["Home","Reset view"]
+    ["Right drag", p.pan && "Pan"],
+    ["Wheel", (p.zoom || p.dolly) && "Zoom"], ["Home","Reset view"]
   ].filter(([,action])=>action);
 }
 

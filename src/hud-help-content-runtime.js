@@ -23,7 +23,7 @@ export function createHudHelpContentRuntime({
   let helpOverrideLines = null;
 
   function setNavigationHelpProfile(profile) {
-    const p = String(profile || "").trim();
+    const p = navigationModes.includes(profile?.id) ? profile : String(profile || "").trim();
     navHelpProfile = p || "fly";
     markDirty();
   }
@@ -41,7 +41,8 @@ export function createHudHelpContentRuntime({
   function getDefaultHelpEntries() {
     const presenting = !!renderer?.xr?.isPresenting;
     const lines = [];
-    const policy = navigationModes.includes(navHelpProfile) && navigationProfile(navHelpProfile);
+    const policy = typeof navHelpProfile === "object" ? navHelpProfile :
+      navigationModes.includes(navHelpProfile) && navigationProfile(navHelpProfile);
 
     if (presenting) {
       lines.push({ text: "VR Controls", color: textInfoColor });

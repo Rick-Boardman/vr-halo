@@ -44,6 +44,7 @@ function createFakeTransport() {
 const canvas = document.getElementById("c");
 
 const { renderer, scene, camera, hudSystem, navigation, rig, look } = createSceneHudBootstrap({
+  profile: "upright",
   THREE,
   canvas,
   buildWorld: ({ scene }) => {

@@ -21,6 +21,7 @@ let grid = null;
 
 // The bootstrap starts a quality calibration (`quality`); the HUD update ticks it.
 const { renderer, scene, camera, hudSystem, navigation, quality: calibration } = createSceneHudBootstrap({
+  profile: "upright",
   THREE,
   canvas,
   buildWorld: ({ scene }) => {
