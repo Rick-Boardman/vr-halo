@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as T from "../../node_modules/three/build/three.module.js";
 
-export function createWorld(scene,id) {
+export function createWorld(scene,id,movement) {
   const world=new T.Group(), picks=[];
   scene.add(world);
   const grid=new T.GridHelper(120,120,0x6faaba,0x31516b);
@@ -49,6 +49,12 @@ export function createWorld(scene,id) {
     }
     label("NORTH",0,3,-11,3,true);
     if(id==="follow"||id==="vehicle"){
+      if(movement==="track"){
+        for(let i=-58;i<59;i++)box(0,.05,i,2.4,.07,.22,0x634838);
+        for(const side of [-1,1])box(side*.76,.12,0,.09,.12,120,0xcad1d8);
+        box(0,1.65,.75,1.8,1.35,1.7,0x9a392d,subject);
+        box(0,2.4,.75,2,.12,1.95,0x263340,subject);
+      }
       box(0,.55,0,1.7,.65,3.4,0xf09436,subject);
       box(0,1,.1,1.5,.68,1.65,0x265166,subject);
       for(const side of [-1,1])for(const z of [-1,1])box(side*.84,.34,z,.25,.65,.62,0x132131,subject);

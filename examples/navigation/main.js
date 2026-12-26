@@ -3,7 +3,7 @@ import * as T from "../../node_modules/three/build/three.module.js";
 import {createSceneRig} from "../../src/rig.js";
 import {
   navigationModes, navigationProfile, navigationHelp, documentOffset, documentLimit,
-  approachSpeed, flightSpeed, bindProfileInput
+  approachSpeed, flightSpeed, bindProfileInput, vehicleProfile, createChaseReturn, createPedals, turnToward
 } from "../../src/controls/index.js";
 import {createNavigationInstruments} from "../../src/navigation/instruments.js";
 import {createWorld} from "./world.js";
@@ -15,7 +15,7 @@ const exercises={
   upright:["Keep the horizon level","Look around the corners of the console, then back at its center. Look up and press W to climb."],
   spatial:["Fly around the network","Look straight up and continue past vertical. Roll with Z/C. Compare the labels with the grid."],
   flight:["Fly through the gates","Hold W to cruise at 8 m/s. Keep Shift down to accelerate to 32 m/s. Release Shift to ease back to cruise. Try X for continuous flight."],
-  vehicle:["Look out the side","Toggle X to drive forward and steer with A/D. S cancels and reverses. Look sideways with left drag. Watch the camera and rig headings separate."],
+  vehicle:["Drive and look around","W powers or tucks. S brakes. Release and press again to reverse on powered vehicles. A/D steer off rails. Follow keeps your angle. Chase returns after a glance. Wheel or +/- changes distance."],
   follow:["Follow the car","Orbit the moving car. Bring it closer with W. Pan off center and use Home to restore the chase view."],
   shell:["Scene, HUD and VR shell","The console stays in the world. The instruments follow your eyes. Park the panel 90° right. Left drag to look right and find it. Q/E turns the rig and shell together. Lean and compare the two panel facings."]
 };
@@ -29,9 +29,12 @@ const hud=createNavigationInstruments({THREE:T,camera});
 const mode=el("mode"),depth=el("distance"),target=new T.Vector3(),offset=new T.Vector3();
 const clamp=T.MathUtils.clamp;
 let id,p,world,input,rig,look,range,speed,steer,time,paused=false,prev=0,lastHud=0;
+let driver,pedals,recover;
 for(const key of [...navigationModes,"shell"])mode.add(new Option(key==="shell"?"VR shell simulator":navigationProfile(key).title,key));
 function reset(){
   input.reset();time=steer=speed=0;offset.set(0,0,0);target.set(0,0,0);
+  pedals=createPedals();recover=createChaseReturn();
+  world.subject.position.set(0,0,7);
   range=id==="board"?17:id==="follow"?7:8;
   rig.player.position.set(0,1.6,7);
   camera.position.set(0,0,0);el("lean").value="0";
@@ -53,16 +56,21 @@ function select(event){
 function open(){
   input?.dispose();world?.dispose();rig?.player.removeFromParent();
   id=mode.value;p=navigationProfile(id==="shell"?"upright":id);
+  el("driving").hidden=id!=="vehicle";
+  driver=id==="vehicle" ? vehicleProfile(el("motion").value,el("mount").value) : null;
+  if(driver)p={...p,driver,pan:driver.camera!=="cab",dolly:driver.camera!=="cab"};
   ({rig,look}=createSceneRig({THREE:T,scene,renderer,camera,pitchMode:p.pitchMode}));
-  world=createWorld(scene,id);
+  world=createWorld(scene,id,driver?.movement);
   world.grid.visible=el("grid").ariaPressed==="true";
   el("title").textContent=exercises[id][0];el("task").textContent=exercises[id][1];
   el("badge").textContent=id==="shell"?"Shell simulator":p.title;
   el("depth").hidden=id!=="shell";
   el("keys").replaceChildren();
   for(const [key,action] of navigationHelp(p)){
+    if(driver && !driver.steer && key==="A/D")continue;
     const dt=document.createElement("dt"),dd=document.createElement("dd");
-    dt.textContent=key;dd.textContent=id==="shell"&&key==="Left drag"?"Head look":action;
+    dt.textContent=key;dd.textContent=driver?.movement==="gravity"&&key==="W/S"?"Tuck / brake":
+      id==="shell"&&key==="Left drag"?"Head look":action;
     el("keys").append(dt,dd);
   }
   input=bindProfileInput({element:canvas,profile:p,enabled:()=>!paused,home:reset,select,
@@ -70,6 +78,11 @@ function open(){
   reset();
 }
 mode.onchange=()=>{setPause(false);open();canvas.focus({preventScroll:true});};
+el("motion").onchange=mode.onchange;
+el("mount").onchange=()=>{
+  const position=world.subject.position.clone(),motion=speed,heading=steer;
+  mode.onchange();world.subject.position.copy(position);speed=motion;steer=heading;
+};
 function setPause(value){paused=value;input?.reset();el("pause").ariaPressed=String(value);el("pause").textContent=value?"Resume":"Pause";}
 el("pause").onclick=()=>setPause(!paused);
 el("reset").onclick=()=>{setPause(false);reset();canvas.focus({preventScroll:true});};
@@ -124,14 +137,27 @@ function update(dt,c){
     offset.add(shift).add(pan);
     pos.add(target).add(offset);
   }else if(id==="vehicle"){
-    speed=approachSpeed(speed,c.y*9,3,dt,c.fast);
-    steer-=c.x*dt*1.4;
-    pos.x-=Math.sin(steer)*speed*dt;pos.z-=Math.cos(steer)*speed*dt;
-    world.subject.position.set(pos.x,0,pos.z);world.subject.rotation.y=steer;
-    camera.rotation.set(look.getPitch(),look.getYaw(),0,"YXZ");
-    // Driving heading and camera offset are independent.
-    rig.playerYaw.rotation.y=steer;
-    rig.playerYaw.rotation.x=rig.playerYaw.rotation.z=0;
+    const {power,brake}=pedals(c.y,speed,driver.reverse);
+    speed=approachSpeed(speed,brake?0:driver.reverse?power*9:4+power*6,brake?10:3,dt,c.fast);
+    if(driver.steer)steer-=c.x*dt*1.4;
+    const vehicle=world.subject.position;
+    vehicle.x-=Math.sin(steer)*speed*dt;vehicle.z-=Math.cos(steer)*speed*dt;
+    if(Math.abs(vehicle.z)>54)vehicle.z-=Math.sign(vehicle.z)*108;
+    if(Math.abs(vehicle.x)>54)vehicle.x-=Math.sign(vehicle.x)*108;
+    world.subject.rotation.y=steer;
+    world.subject.visible=driver.camera!=="cab";
+    const blend=driver.recenter?recover(dt,c.dragging||c.yaw||c.pitch||c.px||c.py,speed):0;
+    look.setYaw(turnToward(look.getYaw(),0,blend));
+    look.setPitch(look.getPitch()*(1-blend));look.applyLook();
+    range=clamp(range*Math.exp(-c.wheel),3,24);
+    offset.add(pan).multiplyScalar(1-blend);
+    pos.copy(vehicle);pos.y=1.6;
+    if(world.subject.visible){
+      pos.add(new T.Vector3(0,0,range).applyQuaternion(look.getQuaternion())
+        .add(offset).applyAxisAngle(new T.Vector3(0,1,0),steer));
+      pos.y=Math.max(.4,pos.y);
+    }
+    rig.playerYaw.rotation.y+=steer;
   }else{
     const v=new T.Vector3(c.x,c.z,-c.y);
     speed=id==="flight" ? (v.length()?flightSpeed(speed,8,dt,c.fast):0) : pace;

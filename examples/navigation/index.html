@@ -10,6 +10,12 @@
 <aside>
 <label for="mode">Environment</label>
 <select id="mode"></select>
+<div id="driving" hidden>
+<label for="motion">Movement</label>
+<select id="motion"><option value="drive">Free drive</option><option value="track">Track</option><option value="gravity">Gravity ride</option></select>
+<label for="mount">Camera</label>
+<select id="mount"><option value="chase">Chase</option><option value="follow">Follow</option><option value="cab">Cab</option><option value="orbit">Orbit</option></select>
+</div>
 <h2 id="title"></h2><p id="task"></p>
 <section id="depth" hidden>
 <label for="distance">Panel depth &nbsp; <output id="meters"></output></label>

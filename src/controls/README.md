@@ -1,5 +1,11 @@
 # Halo Controls
 
+Vehicle travel and framing are independent. Use `vehicleProfile` with
+`track`, `drive` or `gravity` and a `cab`, `follow`, `chase`, `orbit` or
+`free` camera. Keep one `createSubjectFollow()` per tracked view, reset
+on subject changes, and call `track(eye, target, subject, headingRadians)`
+each frame. Only Chase uses `createChaseReturn()` to settle after release.
+
 Renderer-independent ES modules for document, board, ground, upright, spatial,
 flight, vehicle and follow navigation. No runtime dependencies. A host owns
 the camera, display, simulation clock and scene. Pass DOM elements and input

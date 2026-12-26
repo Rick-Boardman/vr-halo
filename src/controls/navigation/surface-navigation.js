@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { keyPredicate } from "../input/keyboard.js";
+export * from "./vehicle.js";
 import { travelPace, createKeyboardTravel } from "../input/travel.js";
 import { stickFromSources } from "../input/sticks.js";
 
@@ -95,6 +96,7 @@ export function bindSurfaceDrag({element,enabled=()=>true,pan,rotate,tap,zoom,th
   for(const [name,fn] of Object.entries(handlers))element.addEventListener(name,fn,{passive:false});
   const dispose=()=>{cancel();for(const [name,fn] of Object.entries(handlers))element.removeEventListener(name,fn);};
   dispose.cancel=cancel;
+  dispose.active=()=>!!drag;
   return dispose;
 }
 
@@ -109,7 +111,7 @@ export function nextAutoDrive(active,event){
 }
 
 /** Accumulate view input between simulation frames for vehicle-mounted cameras. */
-export function createFollowNavigation({element,keys,enabled}){
+export function createFollowNavigation({element,keys,enabled,driver=false}){
   let dx=0,dy=0,panX=0,panY=0,zoom=0;
   const unbind=bindSurfaceDrag({element,enabled,touchPan:true,threshold:0,
     rotate(x,y){dx+=x;dy+=y;},pan(x,y){panX+=x;panY+=y;},
@@ -117,10 +119,13 @@ export function createFollowNavigation({element,keys,enabled}){
   function clear(){dx=dy=panX=panY=zoom=0;}
   function read(dt,cab){
     const {x,y,turn,tilt}=surfaceAxes(keys);
+    const down=keyPredicate(keys);
+    const keyZoom=Number(down("minus")||down("numpadsubtract"))-Number(down("equal")||down("numpadadd"));
     const result={yaw:turn*dt*1.6-(dx+(cab?panX:0))*.005,
-      pitch:(dy+(cab?panY:0))*.005-tilt*dt*1.2,zoom,
-      right:x*dt*.6-panX/Math.max(1,element.clientHeight),
-      forward:y*dt*.6+panY/Math.max(1,element.clientHeight)};
+      pitch:(dy+(cab?panY:0))*.005-tilt*dt*1.2,zoom:zoom+keyZoom*dt*12,
+      active:unbind.active()||!!(turn||tilt||dx||dy||panX||panY),
+      right:(driver?0:x*dt*.6)-panX/Math.max(1,element.clientHeight),
+      forward:(driver?0:y*dt*.6)+panY/Math.max(1,element.clientHeight)};
     clear();
     return result;
   }

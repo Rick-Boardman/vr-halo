@@ -1,5 +1,11 @@
 # Halo
 
+For moving subjects see [vehicle and camera controls](docs/navigation.md).
+Import `vehicleProfile`, `createPedals`, `createSubjectFollow`,
+`createChaseReturn` and `turnToward` from `@rb/halo/controls`. These
+helpers provide intent and framing. The game supplies speed, physics and
+the subject pose. Never recenter a tracked headset.
+
 Choose a profile for each scene. For a readable 3D graph or a stationary HUD
 example use `createSceneHudBootstrap({ THREE, canvas, profile: "upright" })`.
 Left drag looks with pitch limits, right drag pans across the view, and
