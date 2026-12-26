@@ -9,6 +9,7 @@ import {createNavigationInstruments} from "../../src/navigation/instruments.js";
 import {createWorld} from "./world.js";
 
 const exercises={
+  action:["Mark the targets","Hold left to paint the discs. Drag right while painting to look around. Tap right to switch between gold and blue. WASD stays on the ground."],
   document:["Look across the page","Turn with Q/E or left drag. Aim at a card and zoom toward it with W or X. S backs away. Right drag pans. Home resets the view."],
   board:["Inspect the village","Orbit with left drag. Tilt the view. T/G now move along the camera’s up and down axis. Zoom with W/S or the wheel. X toggles continuous zoom."],
   ground:["Stay on the road","Look up and press W. You stay on the ground. Toggle X to keep walking and hold Shift to go faster."],
@@ -30,6 +31,7 @@ const mode=el("mode"),depth=el("distance"),target=new T.Vector3(),offset=new T.V
 const clamp=T.MathUtils.clamp;
 let id,p,world,input,rig,look,range,speed,steer,time,paused=false,prev=0,lastHud=0;
 let driver,pedals,recover;
+let blue=false;
 for(const key of [...navigationModes,"shell"])mode.add(new Option(key==="shell"?"VR shell simulator":navigationProfile(key).title,key));
 function reset(){
   input.reset();time=steer=speed=0;offset.set(0,0,0);target.set(0,0,0);
@@ -51,7 +53,8 @@ function select(event){
   const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
   ray.setFromCamera(event ? new T.Vector2((event.clientX-r.left)/r.width*2-1,1-(event.clientY-r.top)/r.height*2) : new T.Vector2(),camera);
   const hit=ray.intersectObjects(world.picks)[0];
-  el("status").textContent=hit?"Selected · "+hit.object.name:"";
+  if(id==="action"&&hit?.object.name.startsWith("Target "))hit.object.material.color.set(blue?0x238bea:0xffb316);
+  el("status").textContent=hit?"Selected · "+hit.object.name:id==="action"?"Action held":"";
 }
 function open(){
   input?.dispose();world?.dispose();rig?.player.removeFromParent();
@@ -74,6 +77,9 @@ function open(){
     el("keys").append(dt,dd);
   }
   input=bindProfileInput({element:canvas,profile:p,enabled:()=>!paused,home:reset,select,
+    aim:event=>{if(event.buttons&1)select(event);},
+    secondary:()=>{blue=!blue;el("status").textContent=blue?"Blue paint":"Gold paint";},
+    release:()=>el("status").textContent="Action released",
     action:reset,cancel:()=>el("status").textContent="",menu:()=>mode.focus()});
   reset();
 }
@@ -161,7 +167,7 @@ function update(dt,c){
   }else{
     const v=new T.Vector3(c.x,c.z,-c.y);
     speed=id==="flight" ? (v.length()?flightSpeed(speed,8,dt,c.fast):0) : pace;
-    if(id==="ground")v.applyAxisAngle(new T.Vector3(0,1,0),look.getYaw());
+    if(p.travel==="walk")v.applyAxisAngle(new T.Vector3(0,1,0),look.getYaw());
     else v.applyQuaternion(q);
     pos.addScaledVector(v,speed*dt).add(pan);
     if(p.dolly && c.wheel)pos.add(new T.Vector3(0,0,-c.wheel*8).applyQuaternion(q));

@@ -27,16 +27,83 @@ export function profileBindings(p, overrides = {}) {
   return {help, resolve: code => codes.get(code)};
 }
 
+// Mouse adapter for games that already own keyboard, touch and XR input.
+// Additional button transitions during capture arrive as pointermove events.
+export function createActionPointer({profile,primary,release,aim,rotate,secondary,
+    threshold=7,tapMs=450}) {
+  if(profile?.id!=="action")throw new RangeError("Expected first-person action profile");
+  let turn=null,fire=null;
+  function startTurn(e){
+    turn={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,dragged:false};
+  }
+  function endTurn(e){
+    if(turn?.id!==e.pointerId)return;
+    const {x,y,time,dragged}=turn;
+    turn=null;
+    if(!dragged&&Math.hypot(e.clientX-x,e.clientY-y)<threshold&&e.timeStamp-time<tapMs)secondary?.(e);
+  }
+  function endFire(e){
+    if(fire===null||(e&&fire!==e.pointerId))return;
+    const id=fire;fire=null;release?.(id);
+  }
+  function down(e){
+    if(e.button===1){e.preventDefault();secondary?.(e);return;}
+    if(e.button!==0&&e.button!==2)return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    if(e.button===2)startTurn(e);
+    else {fire=e.pointerId;primary?.(e);aim?.(e);}
+  }
+  function move(e){
+    if(e.button===2){
+      if(e.buttons&2)startTurn(e);else endTurn(e);
+      return;
+    }
+    if(e.button===0){
+      if(!(e.buttons&1))endFire(e);
+      else if(fire===null){fire=e.pointerId;primary?.(e);}
+    }
+    if(turn?.id===e.pointerId){
+      const dx=e.clientX-turn.x,dy=e.clientY-turn.y;
+      if(!turn.dragged&&Math.hypot(dx,dy)<threshold)return;
+      turn.dragged=true;turn.x=e.clientX;turn.y=e.clientY;
+      rotate?.(dx,dy,e);
+    }
+    aim?.(e);
+  }
+  function up(e){
+    if(e.button===2)endTurn(e);
+    if(e.button===0)endFire(e);
+  }
+  function cancel(e){
+    if(!e||turn?.id===e.pointerId)turn=null;
+    endFire(e);
+  }
+  return {down,move,up,cancel,active:()=>turn!==null,firing:()=>fire!==null};
+}
+
 // Discrete commands and analog intent for application-owned simulations.
 // The caller owns collision, selection and vehicle physics.
-export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,select,cancel,menu,action,
+export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,select,cancel,menu,action,secondary,aim,release,
     host=window,gamepad=()=>navigator.getGamepads?.()?.find(g=>g?.mapping==="standard")}) {
   const held=new Set(), bindings=[];
   const {help,resolve}=profileBindings(p,keys);
   let auto=false, dx=0,dy=0,px=0,py=0,wheel=0,previous=[];
-  const clear=()=>{held.clear();auto=false;dx=dy=px=py=wheel=0;};
+  const clear=()=>{held.clear();auto=false;dx=dy=px=py=wheel=0;mouse?.cancel();};
   const on=(target,event,fn)=>{target.addEventListener(event,fn);bindings.push(()=>target.removeEventListener(event,fn));};
-  const drag=bindSurfaceDrag({element,enabled,tap:select,
+  const mouse=p.id==="action"?createActionPointer({profile:p,primary:select,release,aim,secondary,
+    rotate(x,y){dx+=x;dy+=y;}}):null;
+  if(mouse){
+    for(const [event,handle] of Object.entries({pointerdown:mouse.down,pointermove:mouse.move,
+      pointerup:mouse.up,pointercancel:mouse.cancel,lostpointercapture:mouse.cancel})){
+      on(element,event,e=>{
+        if(e.pointerType!=="mouse")return;
+        if(enabled(e))handle(e);else mouse.cancel();
+      });
+    }
+    on(element,"contextmenu",e=>e.preventDefault());
+  }
+  const drag=bindSurfaceDrag({element,enabled:e=>(!mouse||e.pointerType!=="mouse")&&enabled(e),tap:select,
     rotate(x,y){if(p.drag){dx+=x;dy+=y;}},
     pan:p.pan ? (x,y)=>{px+=x;py+=y;} : undefined,
     zoom:p.zoom || p.dolly ? factor=>{auto=false;wheel+=Math.log(factor);} : undefined});
@@ -81,7 +148,7 @@ export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,s
       roll:(axis("C","Z")+stick.roll)*dt*1.6,
       fast:held.has("ShiftLeft")||held.has("ShiftRight")||stick.fast,
       auto,px,py,wheel:wheel+dt*(Number(held.has("Equal"))-Number(held.has("Minus"))),
-      dragging:drag.active(),connected:!!pad};
+      dragging:drag.active()||!!mouse?.active(),firing:!!mouse?.firing(),connected:!!pad};
     dx=dy=px=py=wheel=0;
     return result;
   }

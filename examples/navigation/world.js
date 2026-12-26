@@ -6,7 +6,7 @@ export function createWorld(scene,id,movement) {
   scene.add(world);
   const grid=new T.GridHelper(120,120,0x6faaba,0x31516b);
   world.add(grid);
-  const ground=["board","ground","follow","vehicle"].includes(id);
+  const ground=["board","ground","action","follow","vehicle"].includes(id);
   scene.background=new T.Color(ground?0x9fd2da:0x08192c);
   scene.fog=new T.FogExp2(scene.background,.025);
   function mesh(shape,color,x,y,z,parent=world) {
@@ -48,6 +48,14 @@ export function createWorld(scene,id,movement) {
       box(x,1,z+1.51,.8,1.5,.05,0x235267);
     }
     label("NORTH",0,3,-11,3,true);
+    if(id==="action"){
+      for(const x of [-2,0,2]){
+        const target=mesh(new T.CylinderGeometry(.6,.6,.14,40),0xfffaf0,x,1.6,-2);
+        target.rotation.x=Math.PI/2;
+        target.name="Target "+(2+x/2);picks.push(target);
+        box(x,.55,-2,.11,1.1,.11,0x714732);
+      }
+    }
     if(id==="follow"||id==="vehicle"){
       if(movement==="track"){
         for(let i=-58;i<59;i++)box(0,.05,i,2.4,.07,.22,0x634838);
