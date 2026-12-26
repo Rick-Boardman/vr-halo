@@ -61,6 +61,19 @@ or shows the camera display. Switch environments to compare the same gesture.
   and Y focuses the selector. The letter X on a gamepad is an action button,
   distinct from keyboard X.
 
+## First-person action
+
+Choose the mouse bindings for the current activity. If the primary button
+fires, attacks or interacts, reserve it for that action, including held fire.
+Use right drag to look or turn. Keep the player's position fixed during the
+drag. WASD can still move a walking player independently. In a fixed shooting
+gallery, keep the player at the station and allow aiming.
+
+This is a binding pattern for games using grounded movement or stationary
+aiming. The playground's Grounded example uses left drag for exploration.
+When implementing a right-click action as well, distinguish a tap from a
+drag and test turning while firing. Releasing a drag must never trigger the tap.
+
 ## Try these comparisons
 
 1. Look toward Review in Document, then press W. The card under the center
