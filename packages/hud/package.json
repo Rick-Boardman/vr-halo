@@ -1,6 +1,6 @@
 {
   "name": "@rb/halo-hud",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "WebGL and WebXR windows, text, forms and pointer interaction for a host Three.js scene.",
   "private": true,
   "type": "module",

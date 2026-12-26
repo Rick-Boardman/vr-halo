@@ -167,6 +167,8 @@ export function createHudTextEditor({
     || (showLineNumbers !== false && resolvedDisplayMode === "structured");
   let shouldScrollCursorIntoView = !readOnly;
   let mouseSelectionActive = false;
+  // A pending cut belongs to this interaction, not just matching text and offsets.
+  let cutGeneration = 0;
   const systemKeyboard = createWebXrSystemKeyboardBridge({
     renderer,
     getValue: () => getText(),
@@ -198,6 +200,7 @@ export function createHudTextEditor({
   }
 
   function clearSelection() {
+    cutGeneration++;
     selAx = null;
     selAy = null;
   }
@@ -276,8 +279,9 @@ export function createHudTextEditor({
     const range = getSelectionRange();
     if (!range) return;
     const text = selectionText(range);
+    const generation = cutGeneration;
     const copied = await copyTextToClipboard(text);
-    if (!cut || !copied || !focused) return;
+    if (!cut || !copied || !focused || generation !== cutGeneration) return;
 
     // The clipboard can settle after the user edits or selects something else.
     const current = getSelectionRange();
@@ -487,6 +491,7 @@ export function createHudTextEditor({
   }
 
   function focus({ scrollCursorIntoView = !readOnly } = {}) {
+    cutGeneration++;
     try {
       hudSystem.bringToFront?.(key);
     } catch {
@@ -509,6 +514,7 @@ export function createHudTextEditor({
   }
 
   function blur({ closeSystemKeyboard = true } = {}) {
+    cutGeneration++;
     if (closeSystemKeyboard) systemKeyboard.close();
     focused = false;
     caretVisible = true;
@@ -714,6 +720,7 @@ export function createHudTextEditor({
 
     // Select all: Ctrl/Cmd+A
     if (k === "a") {
+      cutGeneration++;
       selAx = 0;
       selAy = 0;
       cy = Math.max(0, lines.length - 1);
@@ -754,6 +761,7 @@ export function createHudTextEditor({
     const shift = !!e.shiftKey;
 
     function beforeMove() {
+      cutGeneration++;
       if (shift) ensureSelectionAnchor();
       else clearSelection();
     }
@@ -830,6 +838,7 @@ export function createHudTextEditor({
       && ((submitOnEnter && !e.ctrlKey && !e.metaKey)
         || (submitOnMetaEnter && (e.ctrlKey || e.metaKey)));
     if (wantsSubmitOnEnter) {
+      cutGeneration++;
       e.stopImmediatePropagation();
       let replacement;
       // Submitting ends dictation: speech that arrives later must not land in the next message.
@@ -1150,6 +1159,7 @@ export function createHudTextEditor({
     try {
       const nextPos = resolveCursorPositionAtPoint(p);
       if (!nextPos) return;
+      if (!samePos(cx, cy, nextPos.x, nextPos.y)) cutGeneration++;
       cx = nextPos.x;
       cy = nextPos.y;
       normalizeCursor();
@@ -1171,6 +1181,7 @@ export function createHudTextEditor({
   window.addEventListener("mouseup", onMouseUp, { passive: true });
 
   function dispose() {
+    cutGeneration++;
     focused = false;
     mic?.dispose();
     systemKeyboard.close();

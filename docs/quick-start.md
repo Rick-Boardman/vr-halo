@@ -29,7 +29,10 @@ send, and Escape or click away to return to scene navigation. Text-editing
 keys are consumed by the focused editor. Clicking and dragging the world
 releases the field and looks around on that first drag. A successful send
 clears the field and keeps it focused for the next message. Failed sends keep
-the draft, and a delayed send never clears text edited while waiting.
+the draft, and a delayed send never clears text edited while waiting. The HUD
+text editor cuts selected text only after a successful clipboard write while
+the original editing interaction remains active. A failed or stale cut leaves
+the current draft and selection intact (including after refocus or replacement).
 
 ## Install a versioned package in another application
 
