@@ -8,6 +8,7 @@ export function profileBindings(p, overrides = {}) {
     forward:"KeyW", back:"KeyS", left:"KeyA", right:"KeyD",
     fast:"ShiftLeft", fastRight:"ShiftRight", home:"Home", cancel:"Escape",
     ...(p.autoWalk && {auto:"KeyX"}),
+    ...(p.jump && {jump:"Space"}),
     ...((p.volume || p.travel==="pan") && {up:"KeyT", down:"KeyG"}),
     ...(p.drag && {lookLeft:"KeyQ",lookRight:"KeyE",lookUp:"KeyR",lookDown:"KeyF"}),
     ...(p.roll && {rollLeft:"KeyZ",rollRight:"KeyC"})
@@ -84,7 +85,7 @@ export function createActionPointer({profile,primary,release,aim,rotate,secondar
 
 // Discrete commands and analog intent for application-owned simulations.
 // The caller owns collision, selection and vehicle physics.
-export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,select,cancel,menu,action,secondary,aim,release,
+export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,select,cancel,menu,action,secondary,aim,release,jump,
     host=window,gamepad=()=>navigator.getGamepads?.()?.find(g=>g?.mapping==="standard")}) {
   const held=new Set(), bindings=[];
   const {help,resolve}=profileBindings(p,keys);
@@ -117,6 +118,12 @@ export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,s
     }
     const k=resolve(e.code);
     if (!k) return;
+    if(k==="Space" && p.jump){
+      if(e.target?.closest?.("button,a[href],[role=button]"))return;
+      e.preventDefault();
+      if(!e.repeat)jump?.();
+      return;
+    }
     if(k==="Escape"){clear();cancel?.();return;}
     if(k==="Home"){e.preventDefault();clear();home?.();return;}
     if(k==="KeyX"&&p.autoWalk){if(!e.repeat)auto=!auto;e.preventDefault();return;}
@@ -131,7 +138,9 @@ export function bindProfileInput({element,profile:p,keys,enabled=()=>true,home,s
     if(!enabled()){clear();return null;}
     const pad=gamepad(),axes=pad?.axes||[],buttons=pad?.buttons||[];
     const pressed=i=>!!buttons[i]?.pressed;
-    if(pressed(0)&&!previous[0]||pressed(7)&&!previous[7])select?.();
+    const south=pressed(0)&&!previous[0];
+    if(p.jump&&south)jump?.();
+    if((!p.jump&&south)||(pressed(7)&&!previous[7]))select?.();
     if(pressed(1)&&!previous[1]){clear();cancel?.();}
     if(pressed(2)&&!previous[2])action?.();
     if(pressed(3)&&!previous[3])menu?.();

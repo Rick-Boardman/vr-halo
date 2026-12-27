@@ -138,10 +138,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.8.5:
+Pin the current tag, Halo v0.8.6:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.8.5
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.8.6
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable
