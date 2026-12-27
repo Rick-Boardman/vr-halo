@@ -67,7 +67,7 @@ HTTPS outside localhost and a compatible browser/device.
 ## Canvas-free presentation
 
 [Blacksmith](https://www.gamesinbloom.com/blacksmith/) uses the released
-Arcade presentation grip and projects the same forge state into SVG, 3D and
+Arcade 0.66.3 presentation grip and projects the same forge state into SVG, 3D and
 WebXR. The example owns the five-zone score, cooling model and sound. Read
 `examples/blacksmith/recipe.json` and run `npm ci --prefix examples/blacksmith --ignore-scripts`
 before `node scripts/look-at-blacksmith.mjs`. The test covers touch, keyboard,
