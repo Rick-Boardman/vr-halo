@@ -75,6 +75,21 @@ test("ground auto-walk toggles once, respects Shift, cancels on reverse and UI",
   assert.equal(step({shift:true}),-2);assert.equal(step({s:true}),1);assert.equal(step({}),0);
   step({X:true});step({},true);assert.equal(step({}),0);
 });
+test("walking jump is opt-in, remappable and fires once per press",()=>{
+  const host=new EventTarget(),element=new EventTarget();
+  let jumps=0,taps=0;
+  const buttons=Array.from({length:8},(_,i)=>({pressed:i===0}));
+  const input=bindProfileInput({host,element,profile:navigationProfile("ground",{jump:true}),
+    keys:{jump:"KeyJ"},jump:()=>jumps++,select:()=>taps++,gamepad:()=>({buttons})});
+  for(const [code,repeat] of [["Space",false],["KeyJ",false],["KeyJ",true]])
+    host.dispatchEvent(Object.assign(new Event("keydown"),{code,repeat}));
+  assert.equal(jumps,1);
+  input.read(.1); input.read(.1);
+  assert.equal(jumps,2);assert.equal(taps,0);
+  buttons[7]={pressed:true};input.read(.1);assert.equal(taps,1);
+  input.dispose();
+  assert.throws(()=>navigationProfile("flight",{jump:true}),/walking/);
+});
 test("document allows yaw and rejects roll, X respects focus, controller button edges fire once",()=>{
   const host=new EventTarget(),element=new EventTarget();
   let taps=0;

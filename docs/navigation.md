@@ -7,6 +7,12 @@ or shows the camera display. Switch environments to compare the same gesture.
 
 ## Where will W take me?
 
+For ground or action movement, opt in with `navigationProfile("ground", {jump:true})`
+and pass a `jump` callback to `bindProfileInput`. Space (remap with `keys.jump`)
+and the standard gamepad south button fire once per press. The right trigger
+still selects. Without this option the south button selects as before.
+Use the same callback for touch. The game decides when grounded and applies gravity.
+
 | Environment | W/S and A/D | Left drag | Right drag | Wheel | Z/C |
 | --- | --- | --- | --- | --- | --- |
 | Document | Zoom and pan sideways | Look on empty space | Pan | Zoom | Off |
