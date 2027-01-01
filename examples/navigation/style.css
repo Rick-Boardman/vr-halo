@@ -9,6 +9,11 @@ button[aria-pressed=true],button:hover{color:#80f5da;border-color:#67c6ae;backgr
 dl{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 16px;font-size:14px}dt{font:600 14px monospace;color:#ffce89}dd{margin:0;text-transform:capitalize}
 details,dl{border-top:1px solid #31485a;padding-top:14px}details{margin-top:14px}summary{font-size:15px}details p{font-size:14px}
 #stage{position:relative;min-width:0;flex:1;background:#071421}canvas{display:block;width:100%;height:100%;touch-action:none}
+.side-view{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#081728,#14354a);padding:90px 4px 8px}
+.side-view svg{width:100%;min-height:0;flex:1;touch-action:manipulation}
+.side-view svg *{pointer-events:none}
+.side-view nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.side-view button{min-width:32px;min-height:40px;padding:5px 8px;touch-action:manipulation}
 .tools,.badge,#status{position:absolute;top:16px;right:16px;gap:6px;font-size:14px}.badge,#status{right:auto;left:16px;pointer-events:none;background:#0a1b2eee;padding:8px 12px;border-radius:8px}#status{top:62px;letter-spacing:0}#status:empty{display:none}
 @media(max-width:960px){.badge{display:none}}
 @media(max-width:740px){header{height:58px;gap:8px;padding:0 10px}header b{display:none}h1{font-size:16px}button{font-size:13px;padding:7px}main{display:block;height:auto}aside{width:100%;padding:14px}#stage{height:52dvh;position:sticky;top:0}main{display:flex;flex-direction:column-reverse}#stage{flex:none}.tools{top:9px;right:10px}#status{top:48px}}
