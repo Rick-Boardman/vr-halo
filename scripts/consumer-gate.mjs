@@ -30,6 +30,7 @@
 // that loads Three.js from anywhere else (a CDN, a bundle) is not switched; each line says how many
 // Three.js files came from this checkout.
 import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
@@ -99,6 +100,32 @@ try {
 if (unknownEntries.length) throw new Error(`consumer gate: --enter or --query names an unselected consumer: ${unknownEntries.join(', ')}`);
 for (const consumer of consumers) {
   if (entryOverrides.has(consumer.name)) consumer.enter = entryOverrides.get(consumer.name);
+  // A bundled game has no checked-in game.js. Compile its isolated entry
+  // against the candidate and count only modules retained in the served output.
+  const folder = consumer.folder;
+  const outfile = join(folder, 'game.js');
+  if (!existsSync(outfile) && existsSync(join(folder, 'src/main.js')) &&
+      (await readFile(join(folder, 'index.html'), 'utf8')).includes('src="./game.js"')) {
+    const { build, stop } = createRequire(join(folder, 'package.json'))('esbuild');
+    const three = ownThree ? join(folder, 'node_modules/three') : threeRoot;
+    const exports = JSON.parse(await readFile(join(halo, 'package.json'), 'utf8')).exports;
+    const result = await build({
+      absWorkingDir: folder, entryPoints: ['src/main.js'], outfile, bundle: true,
+      platform: 'browser', format: 'esm', metafile: true,
+      alias: { 'three/addons': join(three, 'examples/jsm'), three },
+      plugins: [{ name: 'candidate', setup(builder) {
+        builder.onResolve({ filter: /^@rb\/halo(\/|$)/ }, ({ path }) => {
+          const key = path.replace('@rb/halo', '.');
+          const file = exports[key] ?? (key.startsWith('./src/') ? key : null);
+          if (!file || !resolve(halo, file).startsWith(halo + sep)) throw Error('Unknown Halo export ' + key);
+          return { path: resolve(halo, file) };
+        });
+      }}],
+    }).finally(stop);
+    const inputs = result.metafile.outputs['game.js'].inputs;
+    consumer.bundled = Object.entries(inputs).filter(([file, info]) =>
+      info.bytesInOutput > 0 && resolve(folder, file).startsWith(join(halo, 'src') + sep)).length;
+  }
 }
 for (const [pathname, fixture] of overrides) {
   if (!consumers.some(({ name }) => pathname.startsWith(`/${name}/`)) || pathname.includes('/node_modules/')) {
@@ -157,7 +184,9 @@ for (const consumer of consumers) {
   });
   page.on('response', (r) => {
     const where = new URL(r.url());
-    if (where.origin === origin && CANDIDATE.test(where.pathname)) {
+    if (consumer.bundled && where.origin === origin && where.pathname === '/' + consumer.name + '/game.js' && r.ok()) {
+      haloFiles += consumer.bundled;
+    } else if (where.origin === origin && CANDIDATE.test(where.pathname)) {
       haloFiles += 1;
       if (r.status() !== 200) problems.push(`halo ${r.status()}: ${where.pathname}`);
     } else if (where.origin === origin && !ownThree && PEER_THREE.test(where.pathname)) {

@@ -18,6 +18,7 @@ try{
     page.on("pageerror",e=>errors.push(e.message));
     page.on("response",r=>{if(r.request().resourceType()==="script")scripts.push(r.url());if(!r.ok()&&r.status()>=400)errors.push(String(r.status())+" "+new URL(r.url()).pathname)});
     page.setDefaultTimeout(25000);
+    await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
     await page.goto(url);
     await page.waitForSelector("#play");
     assert.match(await page.innerText("h1"),/River Line/);
@@ -25,13 +26,19 @@ try{
     assert.equal(scripts.some(s=>s.includes("/three/")),false);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const click=id=>mobile?page.tap("#"+id):page.click("#"+id);
+    // The simulation caps a frame at 50 ms. Drive it by simulated time so
+    // slow software rendering cannot run out the wall clock while braking.
+    await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'));
     await click("play");
     await page.locator("#go").dispatchEvent("pointerdown");
-    await page.waitForFunction(()=>parseFloat(document.querySelector("#truth").textContent)>20);
+    await page.clock.runFor(4000);
+    assert.ok(parseFloat(await page.innerText("#truth"))>20);
     await page.locator("#go").dispatchEvent("pointerup");
     await page.locator("#brake").dispatchEvent("pointerdown");
-    await page.waitForFunction(()=>document.querySelector("#speed").textContent.startsWith("0.0"));
+    await page.clock.runFor(4200);
+    assert.match(await page.innerText("#speed"),/^0\.0 /);
     await page.locator("#brake").dispatchEvent("pointerup");
+    await page.clock.resume();
     const stop=await page.innerText("#truth");
     assert.ok(parseFloat(stop)>=40, "the cab moved under the player's power, stopped at "+stop);
     await click("space");
