@@ -2,6 +2,19 @@
   "id":"cordova.car-7","version":1,"title":"River Line No. 7",
   "units":{"distance":"m","speed":"m/s","deceleration":"m/s²","lag":"ms"},
   "platform":60,"tolerance":0.5,"hz":50,
+  "route":{
+    "name":"River Line evening run",
+    "lagMs":600,
+    "speed":10,
+    "brake":2.5,
+    "fare":2,
+    "stops":[
+      {"name":"Mill","at":60,"wait":8,"board":3},
+      {"name":"Market","at":140,"wait":7,"board":4},
+      {"name":"Chapel","at":220,"wait":6,"board":2},
+      {"name":"Ferry","at":310,"wait":8,"board":5}
+    ]
+  },
   "challenge":{
     "name":"Call the stop","url":"./?day=1",
     "task":"Pick the nearest overshoot in metres for the delayed driver before each run.",

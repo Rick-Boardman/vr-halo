@@ -44,3 +44,48 @@ export function strike(recipe,state,power){
 export function score(state){
   return state.zones.reduce((sum,h)=>sum+(h?Math.max(0,Math.round(20-5*Math.abs(h.error))):0),0);
 }
+
+export function orderRecipe(recipe,order){
+  return {...recipe,targetMm:order.targetMm};
+}
+
+export function cool(recipe,heat,dt){
+  return Math.max(18,heat-recipe.heatLossPerSecond*dt);
+}
+
+export function reheat(recipe,heat,dt){
+  return Math.min(100,heat+recipe.reheatPerSecond*dt);
+}
+
+export function yieldAt(recipe,heat){
+  return recipe.hotMmPerJoule*(heat/100);
+}
+
+export function forgeImpact(recipe,heat,power){
+  if(!Number.isFinite(power)||power<0||power>1)throw RangeError("Swing outside 0–1");
+  const angle=Math.acos(1-power);
+  const drop=recipe.radiusM*(1-Math.cos(angle));
+  const speed=Math.sqrt(2*recipe.gravity*drop);
+  const joules=.5*recipe.massKg*speed*speed;
+  const mm=recipe.thicknessMm-joules*yieldAt(recipe,heat);
+  return {power,angle,speed,joules,mm,spread:recipe.thicknessMm/mm,heat};
+}
+
+export function forgeTarget(recipe,heat,state){
+  const full=recipe.thicknessMm-forgeImpact(recipe,heat,1).mm;
+  return full<=0?1:(recipe.thicknessMm-recipe.targetMm[state.selected])/full;
+}
+
+export function forgeStrike(recipe,heat,state,power){
+  const i=state.selected;
+  if(state.zones[i])throw Error("Zone already forged");
+  const zones=state.zones.slice();
+  const hit=forgeImpact(recipe,heat,power);
+  zones[i]={...hit,error:hit.mm-recipe.targetMm[i],order:state.count+1};
+  return cycle({...state,zones,count:state.count+1});
+}
+
+export function payFor(order,points){
+  const quality=Math.max(0,Math.min(1,points/100));
+  return Math.round(order.pay*(0.35+0.65*quality));
+}

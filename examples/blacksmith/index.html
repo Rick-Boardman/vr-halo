@@ -6,13 +6,13 @@
 <link rel="alternate" href="./recipe.json" type="application/json" title="Forge recipe">
 <script type="importmap">{"imports":{"@rb/arcade/presentation":"./node_modules/@rb/arcade/src/presentation.js"}}</script>
 </head><body>
-<nav><a href="/garden">← GARDEN</a><span>EXPERIMENT</span><a href="./recipe.json">Recipe ↗</a></nav>
+<nav><a href="/garden">← GARDEN</a><span>SHOP SHIFT</span><a href="./recipe.json">Recipe ↗</a></nav>
 <main>
 <header><h1>Blacksmith</h1><div class="buttons">
 <button id="flat" aria-pressed="true">Diagram</button><button id="space" aria-pressed="false">3D</button><button id="vr" disabled>VR</button>
 <button id="audio" aria-pressed="false">Sound off</button></div></header>
 <section class="bench">
-<div class="label"><strong>01 &nbsp; / &nbsp; LEAF SPRING</strong><span id="progress">0 / 5 blows</span></div>
+<div class="label"><strong id="orderName">01 &nbsp; / &nbsp; HORSESHOE</strong><span id="progress">0 / 5 blows</span></div>
 <svg id="art" viewBox="0 0 960 400" role="img" aria-label="Hammer and glowing steel on an anvil. Dashed marks show the desired thickness.">
 <defs>
 <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#101d26"/><stop offset="1" stop-color="#483131"/></linearGradient>
@@ -44,7 +44,7 @@
 <g id="sparks"></g>
 </svg>
 <div id="world" hidden></div>
-<div class="stats"><span id="zone"></span><span id="heat"></span><b id="score"></b></div>
+<div class="stats"><span id="zone"></span><span id="heat"></span><span id="purse"></span><b id="score"></b></div>
 </section>
 <section class="controls">
 <div><strong id="goal">Hit inside the gold band</strong>
@@ -53,11 +53,12 @@
 <button id="strike" disabled>Strike</button>
 </section>
 <div class="buttons"><button id="prev" aria-label="Previous zone">←</button><button id="next">Next zone →</button>
-<button id="steady" aria-pressed="false">Steady mode</button><button id="reset">Restart</button></div>
+<button id="reheat">Hold in the fire</button>
+<button id="steady" aria-pressed="false">Steady mode</button><button id="sell">Sell the piece</button><button id="reset">New shift</button></div>
 <label id="manual" hidden>Swing strength <input id="power" type="range" min="0" max="100" value="50"><output id="pct">50%</output></label>
-<p id="result" role="status">Strike once per zone. Match the dashed outline. Each blow cools the steel.</p>
+<p id="result" role="status">A customer is waiting. Keep the steel hot, strike each zone once, then sell the piece.</p>
 <p id="error" role="alert"></p>
-<details><summary>How to play and why it works</summary><p>Press Space or Strike when the white marker reaches gold. Use the arrows to change zones. Steady mode lets you choose a strength without a timer. In VR, the left trigger changes zones or cycles strength in steady mode. The right trigger strikes or restarts.</p>
-<p>A higher swing delivers more energy. Hotter steel compresses more. The model conserves cross-sectional area by letting steel spread sideways. Each zone starts at 20 points and loses 5 per millimetre off target. This is a simplified experiment.</p></details>
-<footer><a href="/trolley-lab/">Try Trolley Lab</a><a href="/toolkit/">Explore the toolkit ↗</a></footer>
+<details><summary>How the shop works</summary><p>Press Space or Strike when the white marker reaches gold. Steel cools while you work, and cold steel barely moves. Hold Reheat to put it back in the fire. A finished piece pays by quality. Five customers make a shift.</p>
+<p>A higher swing delivers more energy. The model conserves cross-sectional area by letting steel spread sideways. Each zone starts at 20 points and loses 5 per millimetre off target.</p></details>
+<footer><a href="/trolley-lab/">Drive the river line</a><a href="/toolkit/">Explore the toolkit ↗</a></footer>
 </main><script type="module" src="./app.mjs"></script></body></html>

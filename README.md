@@ -68,30 +68,31 @@ HTTPS outside localhost and a compatible browser/device.
 
 [Blacksmith](https://www.gamesinbloom.com/blacksmith/) uses the released
 Arcade 0.66.3 presentation grip and projects the same forge state into SVG, 3D and
-WebXR. The example owns the five-zone score, cooling model and sound. Read
-`examples/blacksmith/recipe.json` and run `npm ci --prefix examples/blacksmith --ignore-scripts`
-before `node scripts/look-at-blacksmith.mjs`. The test covers touch, keyboard,
-the steady mode, a perfect profile and headset trigger controls.
+WebXR. The example owns a shop shift: customers, heat, reheat, five-zone
+strikes and quality pay. Read `examples/blacksmith/recipe.json` and run
+`npm ci --prefix examples/blacksmith --ignore-scripts` before
+`node scripts/look-at-blacksmith.mjs`. The test covers touch, keyboard,
+the steady mode, selling the first piece and headset trigger controls.
 Use `node scripts/stage-blacksmith.mjs` to build the standalone web tree.
 
-[Trolley Lab](https://www.gamesinbloom.com/trolley-lab/) uses the
-same simulated camera delay and braking model in SVG, 3D and WebXR. The
-machine-readable rounds and units are in `examples/trolley/recipe.json`.
-Use `compare(recipe,round).delayed.error` to check a prediction. A challenge
-link starts a fresh run. Scores stay in the open page.
+[River Line](https://www.gamesinbloom.com/trolley-lab/) puts the player in
+the cab. The camera delay and braking model still run in SVG, 3D and WebXR.
+The route, fares and units are in `examples/trolley/recipe.json`.
+`compare()` remains the measured stop used by the model tests. The live page
+is the evening run.
 
 Import `createDomView` from `@rb/halo/dom`. Bind a trusted HTML or SVG template to pure
 state projections. A binding selects one element, reads a frame and writes text,
 visibility, a gauge value or SVG geometry. No document globals, frame scheduler,
 Three.js or WebGL are required to import it. Keep controls native, expose a text
 summary, and let the host schedule renders and remove its template on disposal.
-See [Trolley Lab](examples/trolley/index.html) and its [recipe](examples/trolley/recipe.json).
+See [River Line](examples/trolley/index.html) and its [recipe](examples/trolley/recipe.json).
 Run `npm ci --prefix examples/trolley --ignore-scripts` before serving the example
 with `npm start`. The pinned Arcade Simulation archive is an example dependency only.
 The staged lab includes the archive's manifest and license alongside the simulation
 modules so both hosted copies can be checked against the example lockfile.
 Visit `/examples/trolley/` and run `node --test examples/trolley/model.test.mjs`.
-The lab uses a fixed-step toy model. Never use it for vehicle control.
+The cab uses a fixed-step toy model. Never use it for vehicle control.
 
 ## Environment helpers
 

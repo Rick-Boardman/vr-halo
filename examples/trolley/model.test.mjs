@@ -28,3 +28,14 @@ test("parameter extremes stop, retain the prefix and replay within one tick",()=
   }
   for(const args of ["v=0","brake=0","speed=NaN","lag=101"]) assert.throws(()=>configure(car,new URLSearchParams(args)));
 });
+test("a driven car can stop on the first platform and collect a fare",async()=>{
+  const {startRun,drive}=await import("./model.mjs");
+  let state=startRun(car);
+  for(let i=0;i<400&&state.x<38;i++)state=drive(car,state,0.05,{throttle:true});
+  for(let i=0;i<200&&state.v>0;i++)state=drive(car,state,0.05,{brake:true});
+  assert.ok(Math.abs(state.x-60)<3, "stopped near the mill, at "+state.x);
+  for(let i=0;i<200&&state.dwell>0;i++)state=drive(car,state,0.05,{});
+  assert.equal(state.stop,1);
+  assert.ok(state.fares>=car.route.fare);
+  assert.ok(state.seen<=state.x);
+});

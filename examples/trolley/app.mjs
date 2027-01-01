@@ -1,14 +1,10 @@
 import {createDomView} from "../../src/dom.js";
-import {compare,configure,controls} from "./model.mjs";
+import {startRun,drive} from "./model.mjs";
 
 const el=id=>document.getElementById(id);
 const report=e=>{el("notice").textContent=e.message;};
 const recipe=await fetch("./recipe.json").then(r=>{if(!r.ok)throw Error("Missing recipe");return r.json()}).catch(e=>{report(e);throw e});
-const fields=controls(recipe);
-let config;
-try {config=configure(recipe,new URLSearchParams(location.search))}
-catch(e){report(e);throw e}
-const origin=214, scale=9.4;
+const origin=214, scale=2.2;
 function draw(id,tag,props,text=""){
   const node=document.createElementNS("http://www.w3.org/2000/svg",tag);
   for(const [k,v] of Object.entries(props))node.setAttribute(k,v);
@@ -20,134 +16,63 @@ for(let i=0;i<76;i++){
   draw("forest","use",{href:"#fir",transform:"translate("+x+" "+(263+9*Math.sin(i/12))+") scale("+size+")"});
 }
 for(let i=0;i<5;i++)draw("poles","use",{href:"#pole",transform:"translate("+(56+225*i)+" 300)"});
-for(let m=0;m<=80;m+=10)draw("scale","text",{x:origin+scale*m,y:345,"text-anchor":"middle"},m+" m");
+for(let m=0;m<=320;m+=40)draw("scale","text",{x:origin+scale*m,y:345,"text-anchor":"middle"},m+" m");
 
-const place=x=>"translate("+(origin+x*scale)+" 298)";
-const display=(r)=>Math.abs(r.error)<recipe.tolerance ? "On target" : r.error.toFixed(1)+" m long";
+const place=x=>"translate("+(origin+Math.min(x,340)*scale)+" 298)";
 const view=createDomView(document,[
-  {selector:"#observed",attribute:"transform",read:f=>place(f.red.x)},
-  {selector:"#prediction",attribute:"transform",read:f=>place(f.blue.x)},
-  {selector:"#mark",attribute:"transform",read:f=>"translate("+(origin+scale*f.blue.x)+" 0)"},
-  {selector:"#time",attribute:"value",read:f=>f.tick},
-  {selector:"#clock",read:f=>(f.tick/recipe.hz).toFixed(2)+" s"},
-  ...["red","blue"].flatMap(k=>[
-    {selector:"#"+k,read:f=>f[k].v===0?display(f[k==="red"?"delayed":"predicted"]):f[k].v.toFixed(1)+" m/s"},
-    {selector:"#"+k+"Info",read:f=>f[k].x.toFixed(1)+" m · "+(!f[k].v?"stopped":f[k].braking?"braking":"coasting")}
-  ])
+  {selector:"#observed",attribute:"transform",read:f=>place(f.x)},
+  {selector:"#prediction",attribute:"transform",read:f=>place(f.seen)},
+  {selector:"#mark",attribute:"transform",read:f=>"translate("+(origin+scale*f.seen)+" 0)"},
+  {selector:"#clock",read:f=>f.clock.toFixed(1)+" s"},
+  {selector:"#speed",read:f=>f.v.toFixed(1)+" m/s"},
+  {selector:"#seen",read:f=>f.seen.toFixed(1)+" m"},
+  {selector:"#truth",read:f=>f.x.toFixed(1)+" m"},
+  {selector:"#riders",read:f=>String(f.riders)},
+  {selector:"#fares",read:f=>String(f.fares)},
+  {selector:"#nextStop",read:f=>recipe.route.stops[f.stop]?.name??"Done"},
+  {selector:"#runState",read:f=>f.done?(f.stop>=recipe.route.stops.length?"Shift closed":"Run over"):f.dwell?"Boarding":playing?"Rolling":"Waiting"}
 ]);
-let runs,tick=0,end,playing=false,epoch,world,flat=true;
-const rounds=recipe.challenge.rounds;
-let round=-1,pick=0,points=0,locked=false,verdict="";
-function challenge(index){
-  if(index===0)points=0;
-  round=index;
-  locked=false;verdict="";pick=0;
-  const active=index>=0;
-  for(const key of [...Object.keys(fields),"time","save"])el(key).disabled=active;
-  el("play").textContent=active?"Free lab":"Play challenge";
-  el("choices").replaceChildren();
-  if(active){
-    const {speed,brake,lag,choices}=rounds[index];
-    config={speed,brake,lag};
-    for(const [i,value] of choices.entries()){
-      const button=document.createElement("button");
-      button.textContent=value+" m";
-      button.onclick=()=>{pick=i;paint()};
-      el("choices").append(button);
-    }
-  }else{
-    config=configure(recipe,new URLSearchParams());
-    el("prompt").textContent="Predict the red trolley’s overshoot in three trials.";
-  }
-  rebuild();
-}
-function question(){
-  const guess=rounds[round].choices[pick];
-  if(tick===end&&!verdict){
-    const hit=Math.abs(guess-runs.delayed.error)<recipe.tolerance;
-    if(hit)points++;
-    verdict=(hit?"Correct":"You chose "+guess+" m")+" · "+runs.delayed.error.toFixed(1)+" m long · Score "+points+"/"+rounds.length;
-    el("lesson").textContent=config.speed+" m/s × "+config.lag/1000+" seconds = "+runs.lagDistance.toFixed(1)+" m of unseen travel. Prediction compensates for it.";
-  }
-  const label="Round "+(round+1)+"/"+rounds.length+" · "+config.speed+" m/s · "+config.lag+" ms";
-  el("prompt").textContent=verdict||label+" · How far past the line?";
-  for(const [i,b] of Array.from(el("choices").children).entries()){
-    b.disabled=locked;
-    b.setAttribute("aria-pressed",String(i===pick));
-  }
-  return {label:verdict||label+" · Guess "+guess+" m",
-    help:verdict?"Right trigger continues":locked?"Right trigger pauses or resumes":"Left cycles guesses · Right locks and runs"};
-}
+let state=startRun(recipe),playing=false,world,flat=true,input={throttle:false,brake:false},last=0;
 function paint(){
-  const sample=r=>r.frames[Math.min(tick,r.frames.length-1)];
-  const frame={...runs,tick,red:sample(runs.delayed),blue:sample(runs.predicted)};
-  if(round>=0)frame.challenge=question();
-  view.render(frame);
-  world?.render(frame);
-  el("run").textContent=playing?"Pause":tick===end?"Replay":tick?"Resume":"Run trial";
-  if(round>=0&&!locked)el("run").textContent="Lock & run";
-  if(verdict)el("run").textContent=round===rounds.length-1?"Play again":"Next round";
-  el("result").textContent=verdict||(tick===end?"Camera: "+display(runs.delayed)+". Prediction: "+display(runs.predicted)+".":"");
+  view.render(state);
+  world?.render({red:{x:state.x,v:state.v,braking:state.braking},blue:{x:state.seen,v:state.v,braking:false},lagDistance:recipe.route.lagMs/1000*state.v,delayed:{frames:[{v:recipe.route.speed}]},challenge:{label:state.note,help:"Left power · Right brake"}});
+  const stop=recipe.route.stops[Math.min(state.stop,recipe.route.stops.length-1)];
+  el("stopName").textContent=stop.name.toUpperCase()+" · "+stop.at+" m";
+  el("platform").setAttribute("transform","translate("+(origin+scale*stop.at)+" 0)");
+  el("result").textContent=state.note;
+  el("prompt").textContent=state.note;
+  el("go").disabled=!playing||state.done||state.dwell>0;
+  el("brake").disabled=!playing||state.done||state.dwell>0;
 }
-el("save").onclick=()=>{
-  const data={recipe,config,forkTick:runs.fork,drivers:{}};
-  for(const driver of recipe.components.driver.modes){
-    const {brakeAt,error,frames}=runs[driver];
-    data.drivers[driver]={brakeAt,error,frames};
-  }
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
-  a.download="river-line-7.json";a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
-function rebuild(){
-  el("notice").textContent="";
-  playing=false;
-  for(const [id,[min,max,step]] of Object.entries(fields)){
-    Object.assign(el(id),{min,max,step,value:config[id]});
-  }
-  el("s").value=config.speed+" m/s";
-  el("b").value=config.brake.toFixed(1)+" m/s²";
-  el("l").value=config.lag+" ms";
-  runs=compare(recipe,config);
-  end=runs.delayed.frames.length-1;
-  el("time").max=end;
-  tick=0;
-  el("lesson").textContent=round>=0?"Choose the nearest distance, then lock your guess. Both drivers use the same brakes.":"At "+config.speed+" m/s the trolley travels "+runs.lagDistance.toFixed(1)+" m during the camera delay. The blue driver adds that distance to the reading. Both need "+runs.distance.toFixed(1)+" m to brake. Aim within 0.5 m.";
-  paint();
-}
-function toggle(){
-  if(verdict){challenge((round+1)%rounds.length);return;}
-  if(round>=0)locked=true;
-  if (tick===end)tick=0;
-  playing=!playing;
-  epoch=performance.now()-tick*1000/recipe.hz;
-  paint();
-}
-function advance(now){
-  if(!playing)return;
-  const next=Math.min(end,Math.max(tick,Math.floor((now-epoch)*recipe.hz/1000)));
-  if(next===tick)return;
-  tick=next;
-  if(tick===end){playing=false;}
+function begin(){
+  state=startRun(recipe);playing=true;input={throttle:false,brake:false};last=performance.now();
+  el("play").textContent="Restart run";
   paint();
 }
 function loop(now){
-  if(flat)advance(now);
-  requestAnimationFrame(loop);
+  if(playing&&!state.done){
+    const dt=Math.min(.05,(now-last)/1000||0);
+    state=drive(recipe,state,dt,input);
+    if(state.done)playing=false;
+    paint();
+  }
+  last=now;
+  if(flat)requestAnimationFrame(loop);
 }
-for(const id of Object.keys(fields))el(id).oninput=()=>{config[id]=Number(el(id).value);rebuild()};
-el("run").onclick=toggle;
-el("play").onclick=()=>challenge(round<0?0:-1);
-el("reset").onclick=()=>challenge(round<0?-1:0);
-el("time").oninput=e=>{playing=false;tick=Number(e.target.value);paint()};
-el("share").onclick=async()=>{
-  const url=new URL(location.href);
-  url.search=new URLSearchParams(round>=0?{day:1}:{v:recipe.version,...config});
-  history.replaceState(null,"",url);
-  try{await navigator.clipboard.writeText(url.href);el("notice").textContent="Trial link copied."}
-  catch{el("notice").textContent="Copy the trial link from the address bar."}
-};
+el("play").onclick=begin;
+el("reset").onclick=begin;
+el("go").onpointerdown=()=>{input.throttle=true;};
+el("go").onpointerup=el("go").onpointerleave=()=>{input.throttle=false;};
+el("brake").onpointerdown=()=>{input.brake=true;};
+el("brake").onpointerup=el("brake").onpointerleave=()=>{input.brake=false;};
+window.addEventListener("keydown",e=>{
+  if(e.code==="ArrowUp"||e.code==="KeyW"){input.throttle=true;e.preventDefault();}
+  if(e.code==="ArrowDown"||e.code==="KeyS"||e.code==="Space"){input.brake=true;e.preventDefault();}
+});
+window.addEventListener("keyup",e=>{
+  if(e.code==="ArrowUp"||e.code==="KeyW")input.throttle=false;
+  if(e.code==="ArrowDown"||e.code==="KeyS"||e.code==="Space")input.brake=false;
+});
 function mode(isFlat){
   flat=isFlat;
   el("flat").setAttribute("aria-pressed",String(flat));
@@ -157,20 +82,21 @@ function mode(isFlat){
   el("world").hidden=flat;
   world?.show(!flat);
   paint();
+  if(flat)requestAnimationFrame(loop);
 }
 async function space(){
   el("space").disabled=true;
   try{
     const {createWorld}=await import("./world.mjs");
-    world??=createWorld(el("world"),advance,toggle,()=>{
-      if(round>=0){
-        if(!locked){pick=(pick+1)%rounds[round].choices.length;paint();}
-        return;
+    world??=createWorld(el("world"),now=>{
+      if(playing&&!state.done){
+        const dt=Math.min(.05,(now-last)/1000||0);
+        state=drive(recipe,state,dt,input);
+        if(state.done)playing=false;
+        paint();
       }
-      config.lag=(config.lag+200)%1200;
-      if(config.lag>1000)config.lag=0;
-      rebuild();
-    });
+      last=now;
+    },()=>{input.brake=!input.brake;},()=>{input.throttle=!input.throttle;});
     mode(false);
   }finally{el("space").disabled=false}
 }
@@ -190,9 +116,7 @@ el("vr").onclick=async()=>{
 window.addEventListener("pagehide",event=>{
   if(!event.persisted){world?.dispose();view.dispose()}
 });
-if(new URLSearchParams(location.search).get("day")==="1")challenge(0);
-else rebuild();
-el("run").disabled=false;
+paint();
 requestAnimationFrame(loop);
 if(navigator.xr && await navigator.xr.isSessionSupported("immersive-vr").catch(()=>false)){
   el("vr").disabled=false;
