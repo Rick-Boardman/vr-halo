@@ -31,14 +31,14 @@ For custom maps enable `zoom: true` on `createKeyboardTravel` to read W/S and X 
 | Option | Body attribute | Default |
 | --- | --- | --- |
 | `app`, the name on the form and in the topic | `data-feedback-app` | `Feedback` |
-| `endpoint`, the URL the JSON is posted to (any origin) | `data-feedback-endpoint` | `/api/contact/submissions`, a Magna CMS site's contact inbox |
+| `endpoint`, the URL the JSON is posted to (any origin) | `data-feedback-endpoint` | `/api/contact/feedback`, a Magna CMS site's contact inbox |
 | `headers`, fixed request headers (never a credential) | `data-feedback-headers` (JSON object) | none |
 | `site`, a Magna CMS tenant slug sent as `x-magna-site` | `data-feedback-site` | none |
 | `credentials`, fetch's mode | `data-feedback-credentials` | `same-origin` |
 | `receipt(result)`, the reference in the response | | `submissionId`, else `id` |
 | `submit(payload, {signal})`, sends it itself and resolves to the reference | | a POST |
 
-Options passed to `openFeedback` win over `configureFeedback`, which wins over the attributes. `openFeedback(app, site, endpoint)` still works. A page whose body names an app (attribute or `configureFeedback`) opens the form on a double grip in XR with the scene rig, HUD or orbit viewport. Custom scenes can call `bindFeedbackXR(THREE, renderer, scene, camera)` during setup. Only Send submits the name, email, topic (`<app> / <kind>`), message and consent; a response without a reference is reported as a failure.
+Options passed to `openFeedback` win over `configureFeedback`, which wins over the attributes. `openFeedback(app, site, endpoint)` still works. A page whose body names an app (attribute or `configureFeedback`) opens the form on a double grip in XR with the scene rig, HUD or orbit viewport. Custom scenes can call `bindFeedbackXR(THREE, renderer, scene, camera)` during setup. Name and email are optional. Reply permission starts off and applies only with an email. Only Send submits the name, email, topic (`<app> / <kind>`), message and consent; a response without a reference is reported as a failure.
 
 ![Halo: a shared foundation for immersive interfaces](docs/assets/Halo_Hero.png)
 
@@ -139,10 +139,10 @@ Graph-specific rendering and Mermaid layout belong in Lattice.
 
 ## Installation and releases
 
-Pin the current tag, Halo v0.8.7:
+Pin the current tag, Halo v0.8.8:
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.8.7
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.8.8
 ```
 
 See [the quick start](docs/quick-start.md) for browser import maps and a runnable

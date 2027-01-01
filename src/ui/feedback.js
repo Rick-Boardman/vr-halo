@@ -6,8 +6,8 @@ const kinds = ["Suggestion", "Problem", "Praise"];
 let immersive, active, configured = {};
 export function feedbackIsOpen() { return Boolean(active); }
 
-/** The endpoint a site gets when it names none: a Magna CMS site's contact submissions, same origin. */
-export const DEFAULT_FEEDBACK_ENDPOINT = "/api/contact/submissions";
+/** The endpoint a site gets when it names none: a Magna CMS site's feedback inbox, same origin. */
+export const DEFAULT_FEEDBACK_ENDPOINT = "/api/contact/feedback";
 
 /**
  * Where feedback goes, for any site. Every option is optional:
@@ -70,11 +70,9 @@ export async function sendFeedback(settings, payload, signal) {
 }
 
 export function feedbackPayload(app, kind, [name, email, message], consent) {
-  if (!name.trim()) throw Error("Enter your name.");
-  if (!/^\S+@[^\s@]+\.\S+$/.test(email.trim())) throw Error("Enter a valid email.");
+  if (email.trim() && !/^\S+@[^\s@]+\.\S+$/.test(email.trim())) throw Error("Enter a valid email.");
   if ([...message.trim()].length < 20) throw Error("Write at least 20 characters.");
-  if (!consent) throw Error("Allow a reply before sending.");
-  return { name:name.trim(), email:email.trim(), topic:app + " / " + kind, message:message.trim(), consent };
+  return { name:name.trim(), email:email.trim(), topic:app + " / " + kind, message:message.trim(), consent:!!email.trim() && consent === true };
 }
 
 // Bind once per XR manager, including apps without the full window manager.
@@ -247,7 +245,7 @@ export function openFeedback(appOrOptions, site, endpoint) {
       notice="";voiceField=field;mic.toggle();
     },mic.snapshot().listening);
     kinds.forEach((k,i)=>button(14+i*206,56,200,44,k,()=>{kind=k;},kind===k));
-    ["Name","Email","Message (20+ characters)"].forEach((name,i)=>{
+    ["Name (optional)","Email (optional)","Message (20+ characters)"].forEach((name,i)=>{
       const v=values[i]+(field===i?"│":"");
       const y=109+(i===2?57:0);
       const x=i===1?322:14;
@@ -256,7 +254,7 @@ export function openFeedback(appOrOptions, site, endpoint) {
       else if (i!==2) label(v.slice(-24),x+9,y+32,21,"white",285);
       else (v.match(/.{1,48}/gu)||[]).slice(-4).forEach((line,j)=>label(line,24,y+24+j*25,21,"white",590));
     });
-    button(14,285,612,42,(consent?"[x] ":"[ ] ")+"Allow the team to contact me about this message",()=>{consent=!consent;},consent);
+    if(values[1].trim())button(14,285,612,42,(consent?"[x] ":"[ ] ")+"Email me a reply (optional)",()=>{consent=!consent;},consent);
     label(mic.statusText() || notice || (mic.supported?"Mic uses browser speech services. Review before sending.":"Choose a field and type or tap the keys."),16,356,20,"#ffda96");
     drawKeyboard(button,type,upper,value=>{upper=value;});
     button(14,592,612,46,busy?"Sending…":"Send feedback",send,true);
