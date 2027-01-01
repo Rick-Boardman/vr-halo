@@ -24,6 +24,22 @@ Use the same callback for touch. The game decides when grounded and applies grav
 | True flight | Travel and strafe along local axes | Turn around local axes | Pan | Opt in | Roll |
 | Vehicle | Drive and steer | Look independently | Off | Off | Off |
 | Follow | Change distance and pan sideways | Orbit the subject | Offset the target | Distance | Off |
+| Side View | Climb or descend and walk sideways | Double-click nearby target | Off | Off | Act left/right |
+
+### Side View
+
+Open the playground with `#side`. Use E to lift, D twice to walk to the
+switch and E to drop. Press W to step onto the crate, D twice to reach the ladder and W to climb. Space acts
+in the facing direction. Try Q over the red brick to the left after reset.
+Follow toggles horizontal tracking. Touch buttons and standard gamepad
+D-pad, shoulders and A provide the same actions.
+
+The standalone 2D example exports `sideViewProfile` and `bindSideView`
+from `examples/navigation/side-view.js`. Pass a surface, enabled predicate,
+command handler, pointer picker and highlight handler. Call read each frame
+for gamepad edges and dispose on exit. The host decides whether an action
+means dig, lift or drop. The 3D camera profiles are unchanged.
+
 
 - **Document and Strategy board** use W to zoom in and S to zoom out.
   Keys zoom around the center. The wheel can zoom around the pointer.

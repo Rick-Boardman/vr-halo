@@ -7,8 +7,11 @@ import {
 } from "../../src/controls/index.js";
 import {createNavigationInstruments} from "../../src/navigation/instruments.js";
 import {createWorld} from "./world.js";
+import {sideViewProfile,sideExercise} from "./side-view.js";
+let side;
 
 const exercises={
+  side:["Side View","Lift the crate, walk right twice and drop it on the gold switch. Press W to step onto the crate, walk to the ladder and climb to the exit. Try digging red bricks with Q or E. Follow tracks your position."],
   action:["Mark the targets","Hold left to paint the discs. Drag right while painting to look around. Tap right to switch between gold and blue. WASD stays on the ground."],
   document:["Look across the page","Turn with Q/E or left drag. Aim at a card and zoom toward it with W or X. S backs away. Right drag pans. Home resets the view."],
   board:["Inspect the village","Orbit with left drag. Tilt the view. T/G now move along the camera’s up and down axis. Zoom with W/S or the wheel. X toggles continuous zoom."],
@@ -33,7 +36,9 @@ let id,p,world,input,rig,look,range,speed,steer,time,paused=false,prev=0,lastHud
 let driver,pedals,recover;
 let blue=false;
 for(const key of [...navigationModes,"shell"])mode.add(new Option(key==="shell"?"VR shell simulator":navigationProfile(key).title,key));
+mode.add(new Option(sideViewProfile.title,"side"));
 function reset(){
+  if(side)return side.reset();
   input.reset();time=steer=speed=0;offset.set(0,0,0);target.set(0,0,0);
   pedals=createPedals();recover=createChaseReturn();
   world.subject.position.set(0,0,7);
@@ -58,7 +63,24 @@ function select(event){
 }
 function open(){
   input?.dispose();world?.dispose();rig?.player.removeFromParent();
-  id=mode.value;p=navigationProfile(id==="shell"?"upright":id);
+  side?.dispose();side=null;
+  id=mode.value;
+  el("hud").hidden=id==="side";
+  if(id==="side"){
+    input=world=rig=null;
+    el("depth").hidden=el("driving").hidden=true;
+    el("badge").textContent=sideViewProfile.title;
+    [el("title").textContent,el("task").textContent]=exercises.side;
+    el("keys").replaceChildren();
+    for(const [key,action] of sideViewProfile.help){
+      const dt=document.createElement("dt"),dd=document.createElement("dd");
+      dt.textContent=key;dd.textContent=action;el("keys").append(dt,dd);
+    }
+    side=sideExercise(el("stage"),()=>!paused,el("status"));
+    side.grid(el("grid").ariaPressed==="true");
+    return;
+  }
+  p=navigationProfile(id==="shell"?"upright":id);
   el("driving").hidden=id!=="vehicle";
   driver=id==="vehicle" ? vehicleProfile(el("motion").value,el("mount").value) : null;
   if(driver)p={...p,driver,pan:driver.camera!=="cab",dolly:driver.camera!=="cab"};
@@ -90,9 +112,13 @@ el("mount").onchange=()=>{
   mode.onchange();world.subject.position.copy(position);speed=motion;steer=heading;
 };
 function setPause(value){paused=value;input?.reset();el("pause").ariaPressed=String(value);el("pause").textContent=value?"Resume":"Pause";}
-el("pause").onclick=()=>setPause(!paused);
+el("pause").onclick=()=>{setPause(!paused);if(side)canvas.focus({preventScroll:true});};
 el("reset").onclick=()=>{setPause(false);reset();canvas.focus({preventScroll:true});};
-el("grid").onclick=()=>{world.grid.visible=!world.grid.visible;el("grid").ariaPressed=String(world.grid.visible);};
+el("grid").onclick=()=>{
+  const visible=el("grid").ariaPressed!=="true";
+  if(side){side.grid(visible);canvas.focus({preventScroll:true});}else world.grid.visible=visible;
+  el("grid").ariaPressed=String(visible);
+};
 el("hud").onclick=()=>{hud.setVisible(!hud.root.visible);el("hud").ariaPressed=String(hud.root.visible);};
 const requested=location.hash.slice(1);
 mode.value=Object.hasOwn(exercises,requested)?requested:"upright";
@@ -182,6 +208,7 @@ function update(dt,c){
 }
 renderer.setAnimationLoop(now=>{
   const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  if(side){side.read();return;}
   const c=input.read(dt);
   const velocity=c?update(dt,c):0;
   if(now-lastHud>50){
