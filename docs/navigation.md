@@ -29,7 +29,7 @@ Use the same callback for touch. The game decides when grounded and applies grav
 ### Side View
 
 Open the playground with `#side`. Use E to lift, D twice to walk to the
-switch and E to drop. Stand on the ladder and press W to climb. Space acts
+switch and E to drop. Press W to step onto the crate, D twice to reach the ladder and W to climb. Space acts
 in the facing direction. Try Q over the red brick to the left after reset.
 Follow toggles horizontal tracking. Touch buttons and standard gamepad
 D-pad, shoulders and A provide the same actions.

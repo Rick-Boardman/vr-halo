@@ -86,6 +86,8 @@ try {
   const state=()=>page.locator(".side-view").getAttribute("data-state");
   for(const key of ["e","d","d","e"])await page.keyboard.press(key);
   assert.equal(await state(),"5,4,6,true");
+  for(const key of "wddwddddd")await page.keyboard.press(key);
+  assert.equal(await state(),"13,3,6,true");
   await page.click("#reset");
   assert.equal(await state(),"3,4,4,false");
   await page.selectOption("#mode","ground");

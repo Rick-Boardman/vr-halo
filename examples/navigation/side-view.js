@@ -90,7 +90,9 @@ export function sideExercise(stage,enabled,status){
     }
     svg.innerHTML=art;
     panel.dataset.state=[x,y,box??"held",open()].join(",");
-    status.textContent=x>=13?"Exit reached!":open()?"Gate open · climb at the ladder":box===null?"Drop on the gold switch":"Lift the crate · try E";
+    status.textContent=x>=13?"Exit reached!":open()?
+      (x<6?"Gate open · W to step onto the crate":x===8&&y===4?"W to climb the ladder":"Gate open · head right"):
+      box===null?"Drop on the gold switch":"Lift the crate · try E";
   }
   function reset(){
     x=3;y=4;face=1;box=4;holes=new Set();hot=null;draw();
@@ -105,6 +107,7 @@ export function sideExercise(stage,enabled,status){
       }
     }else if(key==="up"){
       if(x===8)y=3;
+      else if(x+face===box&&floor(box)===y){x=box;y--;}
       else if(floor(x+face)===y-1&&x+face!==box&&x+face>=0&&x+face<15){x+=face;y--;}
     }else if(key==="down"){
       if(x===8)y=4;

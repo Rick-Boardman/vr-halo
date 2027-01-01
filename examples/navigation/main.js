@@ -11,7 +11,7 @@ import {sideViewProfile,sideExercise} from "./side-view.js";
 let side;
 
 const exercises={
-  side:["Side View","Lift the crate, walk right twice and drop it on the gold switch. Climb the ladder and reach the exit. Try digging red bricks with Q or E. Follow tracks your position."],
+  side:["Side View","Lift the crate, walk right twice and drop it on the gold switch. Press W to step onto the crate, walk to the ladder and climb to the exit. Try digging red bricks with Q or E. Follow tracks your position."],
   action:["Mark the targets","Hold left to paint the discs. Drag right while painting to look around. Tap right to switch between gold and blue. WASD stays on the ground."],
   document:["Look across the page","Turn with Q/E or left drag. Aim at a card and zoom toward it with W or X. S backs away. Right drag pans. Home resets the view."],
   board:["Inspect the village","Orbit with left drag. Tilt the view. T/G now move along the camera’s up and down axis. Zoom with W/S or the wheel. X toggles continuous zoom."],
