@@ -37,7 +37,7 @@ the current draft and selection intact (including after refocus or replacement).
 ## Install a versioned package in another application
 
 ```sh
-npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.8.7
+npm install three@0.185.1 troika-three-text@0.52.4 github:Rick-Boardman/vr-halo#v0.8.8
 ```
 
 Import the bootstrap from `@rb/halo` and the chat panel from `@rb/halo/ui`.
@@ -46,10 +46,10 @@ map like the included example, adapting the module roots to your host. Map
 `three` and all Troika transitive imports to a single compatible installation.
 Three.js 0.185's `build/three.module.js` imports `./three.core.js` beside it, so
 serve the whole `build/` directory, not the one file. Halo's peer is exactly
-`three` 0.185.1 (that peer landed in v0.3.0 and is unchanged in v0.8.7);
+`three` 0.185.1 (that peer landed in v0.3.0 and is unchanged in v0.8.8);
 [migration notes](runtime-contracts.md#threejs-01851-peer-v030)
 list what consumers on 0.160 change. Release tarballs exist through v0.3.1;
-v0.8.7 is the git tag above.
+v0.8.8 is the git tag above.
 
 Copy Halo's asset directory and its accompanying font licenses together when
 self-hosting modules. Serve JavaScript with a JavaScript MIME type.

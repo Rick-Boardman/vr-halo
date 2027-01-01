@@ -33,7 +33,11 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 console.log(`Looking at the emulated headset — ${origin}/examples/chat-panel/`);
 
 const { chromium } = await import('playwright');
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+// Use the native Windows ANGLE backend for XR. SwiftShader sometimes reports
+// a framebuffer resolve loop inside Chromium when ending the emulated session.
+const browser = await chromium.launch({ args: process.platform === 'win32'
+  ? ['--use-gl=angle', '--use-angle=d3d11']
+  : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 await installEmulatedHeadset(context, { from: root });
 const page = await context.newPage();
