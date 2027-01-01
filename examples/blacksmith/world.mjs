@@ -73,7 +73,7 @@ export function createForge(host,paint,hit,next){
       if(s.visible)s.position.set(zone(i)+Math.cos(j*2.4)*age,stocks[i].scale.y+(1+j%5*.36)*age-4.905*age*age,Math.sin(j*2.4)*age);
     }
     const xr=renderer.xr.isPresenting;
-    const text=done?"Spring forged   ·   "+score+"/100":
+    const text=done?"Ready to sell   ·   "+score+"/100":
       "Zone "+(state.selected+1)+"   ·   Aim "+Math.round(ideal*100)+"%   ·   "+score+" pts";
     const key=text+Math.round(p*100)+xr+steady;
     if(key===label)return;
@@ -86,7 +86,7 @@ export function createForge(host,paint,hit,next){
     }
     ctx.font="30px sans-serif";ctx.fillStyle="#fff5de";
     const hint=steady?"Left adds 5%   /   Right strikes":"Left changes zone   /   Right strikes";
-    ctx.fillText(xr?(done?"Right trigger to restart":hint):"Match the marker to the gold band",512,150);
+    ctx.fillText(xr?(done?"Right trigger to sell":hint):"Match the marker to the gold band",512,150);
     texture.needsUpdate=true;
   }
   function resize(){

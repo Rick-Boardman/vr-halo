@@ -25,3 +25,13 @@ test("energy, deformation and cross section",()=>{
   assert.throws(()=>impact(r,0,NaN));
   assert.deepEqual([0,650,1300,1950,2600].map(t=>powerAt(r,t)),[0,.5,1,.5,0]);
 });
+test("a shop order pays by quality and cold steel yields less",async()=>{
+  const {orderRecipe,forgeImpact,payFor,cool,reheat}=await import("./model.mjs");
+  const job=orderRecipe(r,r.shift[0]);
+  assert.equal(job.targetMm.length,5);
+  assert.ok(forgeImpact(r,100,1).mm<forgeImpact(r,40,1).mm);
+  assert.equal(payFor(r.shift[0],100),r.shift[0].pay);
+  assert.ok(payFor(r.shift[0],40)<r.shift[0].pay);
+  assert.ok(cool(r,80,1)<80);
+  assert.ok(reheat(r,40,1)>40);
+});

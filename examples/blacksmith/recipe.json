@@ -1,6 +1,6 @@
 {
   "title": "Blacksmith",
-  "goal": "Forge a leaf spring. Hit each of five zones once to match the dashed profile.",
+  "goal": "Run a shop shift. Heat the stock, strike each zone, and sell the piece.",
   "thicknessMm": 16,
   "targetMm": [10, 12, 14, 12, 10],
   "massKg": 1.6,
@@ -9,9 +9,17 @@
   "hotMmPerJoule": 1.2,
   "coolingPerBlow": 0.04,
   "cycleMs": 2600,
-  "model": "A gravity swing converts potential energy into a simplified local reduction in thickness. Each blow cools the stock. Width spreads to conserve cross-sectional area. Educational approximation only.",
-  "score": "Each zone earns 20 points less 5 per millimetre of absolute error, minimum zero. Round each zone before adding.",
-  "experiment": "Try the same swing on the first and last zones. Which compresses more?",
+  "heatLossPerSecond": 3.2,
+  "reheatPerSecond": 28,
+  "shift": [
+    {"id": "horseshoe", "name": "Horseshoe", "customer": "Mara from the livery", "pay": 18, "patience": 70, "targetMm": [11, 13, 14, 13, 11]},
+    {"id": "spring", "name": "Leaf spring", "customer": "Owen the carter", "pay": 26, "patience": 80, "targetMm": [10, 12, 14, 12, 10]},
+    {"id": "blade", "name": "Kitchen blade", "customer": "Tess at the inn", "pay": 22, "patience": 64, "targetMm": [8, 9, 10, 9, 8]},
+    {"id": "hinge", "name": "Gate hinge", "customer": "Bram the smith's neighbor", "pay": 16, "patience": 58, "targetMm": [12, 12, 13, 12, 12]},
+    {"id": "bell", "name": "Yard bell", "customer": "The chapel warden", "pay": 34, "patience": 90, "targetMm": [9, 11, 13, 11, 9]}
+  ],
+  "model": "A gravity swing converts potential energy into a local reduction in thickness. Cooler steel yields less. Width spreads to conserve cross-sectional area.",
+  "score": "Each zone earns 20 points less 5 per millimetre of absolute error, minimum zero.",
   "play": "https://www.gamesinbloom.com/blacksmith/",
   "entry": "./model.mjs"
 }

@@ -27,6 +27,8 @@ try{
     page.setDefaultTimeout(18000);
     await page.goto(url);
     await page.waitForSelector("#strike:enabled");
+    assert.match(await page.innerText("nav"),/SHOP SHIFT/);
+    assert.match(await page.innerText("#orderName"),/HORSESHOE/);
     assert.equal(await page.locator("canvas").count(),0);
     assert.ok(!scripts.some(s=>s.includes("/three/")));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -36,6 +38,9 @@ try{
     await click("audio");
     assert.equal(await page.innerText("#audio"),"Sound on");
     for(let i=0;i<5;i++){
+      await page.locator("#reheat").dispatchEvent("pointerdown");
+      await page.waitForTimeout(200);
+      await page.locator("#reheat").dispatchEvent("pointerup");
       const aim=Number((await page.innerText("#goal")).match(/(\d+)%/)[1]);
       await page.locator("#power").evaluate((slider,value)=>{
         slider.value=value;slider.dispatchEvent(new Event("input"));
@@ -50,9 +55,12 @@ try{
       await page.waitForFunction(count=>document.querySelector("#progress").textContent.startsWith(count+" /"),i+1);
       if(i<4)await page.waitForSelector("#next:enabled");
     }
-    assert.equal(await page.innerText("#score"),"100 / 100");
+    await page.waitForSelector("#sell:enabled");
+    await click("sell");
+    await page.waitForFunction(()=>/LEAF SPRING/.test(document.querySelector("#orderName").textContent));
+    assert.match(await page.innerText("#purse"),/Purse [1-9]/);
     await click("reset");
-    assert.equal(await page.innerText("#score"),"0 / 100");
+    assert.match(await page.innerText("#orderName"),/HORSESHOE/);
     await click("steady");
     if(!mobile){
       await page.locator("h1").click();

@@ -3,25 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trolley Lab · Cordova River Line</title>
+<title>River Line · Cordova</title>
 <link rel="stylesheet" href="./style.css">
 <link rel="alternate" type="application/json" href="./recipe.json" title="Trolley recipe">
 </head>
 <body>
 <header><a href="/garden">← Garden</a><span>CORDOVA, IL &nbsp; / &nbsp; RIVER LINE</span><a href="./recipe.json">Recipe ↗</a></header>
 <main>
-<div class="heading"><div><h1>Trolley Lab</h1><p>Can a trolley stop on the line when its camera sees the past?</p></div>
+<div class="heading"><div><h1>River Line</h1><p>You are in the cab. The camera shows the track a moment late. Stop for every fare.</p></div>
 <div class="modes" aria-label="View"><button id="flat" aria-pressed="true">Diagram</button><button id="space" aria-pressed="false">3D model</button><button id="vr" disabled>Enter VR</button></div></div>
-<section id="challenge" aria-label="Call the stop challenge">
-<div><strong>CALL THE STOP</strong><p id="prompt">Predict the red trolley’s overshoot in three trials.</p></div>
-<div class="modes" id="choices"></div>
-<button id="play">Play challenge</button>
+<section id="challenge" aria-label="Evening run">
+<div><strong>EVENING RUN</strong><p id="prompt">Mill, Market, Chapel, then Ferry. Hold the line and brake before the camera catches up.</p></div>
+<button id="play">Start run</button>
 </section>
 <p id="notice" role="alert"></p>
-<section id="stage" aria-label="River Line simulation">
+<section id="stage" aria-label="River Line cab">
 <svg viewBox="0 0 1000 410" role="img" aria-labelledby="artTitle artDesc" id="art">
 <title id="artTitle">Cordova River Line, car number seven</title>
-<desc id="artDesc">A red electric trolley on a bridge over the Mississippi. Compare the delayed camera in red with the predictive driver in blue. The platform marker is at 60 metres.</desc>
+<desc id="artDesc">A trolley on a bridge over the Mississippi. The gold car is where the camera thinks you are. The red car is where you actually are.</desc>
 <defs>
  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#77c3cb"/><stop offset="1" stop-color="#fff0c3"/></linearGradient>
  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#498e94"/><stop offset="1" stop-color="#1d5e6d"/></linearGradient>
@@ -57,34 +56,34 @@
 <rect y="303" width="1000" height="69" fill="url(#truss)"/>
 <path d="M0 303H1000M0 370H1000" stroke="#152e3c" stroke-width="10"/>
 <path d="M94 370v40m367-40v40m373-40v40" stroke="#213e48" stroke-width="40"/>
-<g transform="translate(778 0)">
+<g id="platform" transform="translate(778 0)">
  <rect width="204" height="16" y="284" fill="#eeae52"/>
  <path d="M0 88V310" stroke="#fff5c4" stroke-width="4" stroke-dasharray="8 5"/>
  <path d="M-10 83H10L0 96Z" fill="#122c3c"/>
  <rect x="-59" y="48" width="118" height="35" rx="4" fill="#122c3c"/>
- <text x="0" y="71" text-anchor="middle" fill="#fff3c9" font-size="16" font-weight="bold">STOP · 60 m</text>
+ <text id="stopName" x="0" y="71" text-anchor="middle" fill="#fff3c9" font-size="16" font-weight="bold">MILL · 60 m</text>
 </g>
-<g id="prediction" color="#005995" opacity=".65"><use href="#car"/></g>
-<g id="observed" color="#c94321" transform="translate(520 298)"><use href="#car"/></g>
+<g id="prediction" color="#c9a227" opacity=".7"><use href="#car"/></g>
+<g id="observed" color="#c94321" transform="translate(214 298)"><use href="#car"/></g>
 <path id="mark" d="M0 279v29" stroke="#9de5ff" stroke-width="7"/>
 <g id="scale" fill="#fff2cc" font-size="13"></g>
 </svg>
 <div id="world" hidden></div>
-<div class="timeline"><button id="run" disabled>Run trial</button><input id="time" aria-label="Replay position" type="range" value="0" min="0" max="1"><output id="clock" for="time">0.00 s</output></div>
+<div class="timeline"><button id="go">Power</button><button id="brake">Brake</button><output id="clock">0.0 s</output></div>
 </section>
-<section class="data" aria-label="Experiment">
-<form id="tune"><h2>Build your trolley</h2>
-<label>Approach speed <output for="speed" id="s"></output><input id="speed" type="range"></label>
-<label>Brake strength <output for="brake" id="b"></output><input id="brake" type="range"></label>
-<label>Camera lag <output for="lag" id="l"></output><input id="lag" type="range"></label>
-<div class="modes"><button type="button" id="reset">Reset</button><button type="button" id="share">Copy trial link</button><button type="button" id="save">Save data</button></div>
-</form>
-<div><h2>Compare drivers</h2><div class="scores">
-<div><strong>Delayed camera</strong><output id="red"></output><small id="redInfo"></small></div>
-<div><strong>Prediction</strong><output id="blue"></output><small id="blueInfo"></small></div></div>
-<p id="lesson"></p><div id="result" role="status"></div>
+<section class="data" aria-label="Cab instruments">
+<div><h2>Cab</h2>
+<p>Speed <output id="speed">0.0 m/s</output></p>
+<p>Camera <output id="seen">0.0 m</output> · True <output id="truth">0.0 m</output></p>
+<p>Riders <output id="riders">0</output> · Fares <output id="fares">0</output></p>
+<div class="modes"><button type="button" id="reset">Reset run</button></div>
+</div>
+<div><h2>Schedule</h2><div class="scores">
+<div><strong>Next stop</strong><output id="nextStop">Mill</output><small id="redInfo">Hold Power, then Brake</small></div>
+<div><strong>Run</strong><output id="runState">Waiting</output><small id="blueInfo">Four stops</small></div></div>
+<p id="lesson">The gold car is the delayed camera. Brake from what you know, not from the late picture.</p><div id="result" role="status"></div>
 </div></section>
-<footer>Try setting camera lag to zero. What changes when you double the speed? <br>Illustrative model on level track. For learning only. <a href="/toolkit/">Explore the toolkit ↗</a></footer>
+<footer>Miss a platform and the run ends. Finish the four stops to close the shift. <a href="/blacksmith/">Open the forge</a></footer>
 </main>
 <script type="module" src="./app.mjs"></script>
 </body></html>
